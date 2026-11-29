@@ -47,6 +47,9 @@ import androidx.core.content.ContextCompat
 import androidx.media3.session.MediaLibraryService
 import androidx.media3.session.MediaSession
 import androidx.media3.session.MediaStyleNotificationHelper
+import androidx.media3.session.CommandButton
+import com.google.common.collect.ImmutableList
+import com.imontalvodev.beatmybeat.playback.AutoArtworkProvider
 import com.imontalvodev.beatmybeat.playback.AutoLibraryCallback
 import com.imontalvodev.beatmybeat.playback.AutoLibraryRepository
 import com.imontalvodev.beatmybeat.ui.data.DeviceTrack
@@ -174,10 +177,12 @@ class PlaybackService : MediaLibraryService() {
         mediaSession = MediaLibrarySession.Builder(
             this,
             exoPlayer,
-            AutoLibraryCallback(autoLibraryRepository, autoLibraryExecutor),
+            AutoLibraryCallback(this, autoLibraryRepository, autoLibraryExecutor),
         )
             .setSessionActivity(buildContentIntent())
             .build()
+        AutoArtworkProvider.attach(autoLibraryRepository)
+        updateRepeatButton()
 
         artworkExecutor.execute { appLogoBitmap() }
 
@@ -205,6 +210,10 @@ class PlaybackService : MediaLibraryService() {
                 }
             }
 
+            override fun onRepeatModeChanged(repeatMode: Int) {
+                updateRepeatButton()
+            }
+
             override fun onPlaybackStateChanged(state: Int) {
                 pushState(force = true)
                 updateNotification()
@@ -229,6 +238,24 @@ class PlaybackService : MediaLibraryService() {
                 pushState(force = true)
             }
         })
+    }
+
+    /**
+     * Botón "repetir" para la pantalla de reproducción de Auto y los controles del sistema
+     * (preferencias de botones de Media3 1.10). El icono refleja el modo actual.
+     */
+    private fun updateRepeatButton() {
+        if (!::mediaSession.isInitialized || !::exoPlayer.isInitialized) return
+        val icon = when (exoPlayer.repeatMode) {
+            Player.REPEAT_MODE_ALL -> CommandButton.ICON_REPEAT_ALL
+            Player.REPEAT_MODE_ONE -> CommandButton.ICON_REPEAT_ONE
+            else -> CommandButton.ICON_REPEAT_OFF
+        }
+        val button = CommandButton.Builder(icon)
+            .setSessionCommand(AutoLibraryCallback.CYCLE_REPEAT_COMMAND)
+            .setDisplayName(getString(R.string.auto_action_repeat))
+            .build()
+        mediaSession.setMediaButtonPreferences(ImmutableList.of(button))
     }
 
     private fun emitPlaybackError(message: String) {
@@ -312,11 +339,7 @@ class PlaybackService : MediaLibraryService() {
                 updateNotification()
             }
             ACTION_CYCLE_REPEAT -> {
-                exoPlayer.repeatMode = when (exoPlayer.repeatMode) {
-                    Player.REPEAT_MODE_OFF -> Player.REPEAT_MODE_ALL
-                    Player.REPEAT_MODE_ALL -> Player.REPEAT_MODE_ONE
-                    else -> Player.REPEAT_MODE_OFF
-                }
+                AutoLibraryCallback.cycleRepeatMode(exoPlayer)
                 updateNotification()
             }
         }
@@ -382,7 +405,7 @@ class PlaybackService : MediaLibraryService() {
     private fun playTracks(tracks: List<DeviceTrack>, startIndex: Int, startPositionMs: Long) {
         exoPlayer.shuffleModeEnabled = false
         exoPlayer.setMediaItems(
-            tracks.map(AutoLibraryCallback::toPlayerItem),
+            tracks.map { AutoLibraryCallback.toPlayerItem(this, it) },
             startIndex.coerceIn(0, tracks.lastIndex),
             startPositionMs.coerceAtLeast(0L),
         )
@@ -688,6 +711,8 @@ class PlaybackService : MediaLibraryService() {
                     MediaMetadata.Builder()
                         .setTitle(o.optString("title", ""))
                         .setArtist(o.optString("artist", ""))
+                        // Carátula vía proveedor (clave = hash de la URI, validada contra la biblioteca).
+                        .setArtworkUri(AutoLibraryCallback.playerArtworkUri(this, uri))
                         .build(),
                 )
                 .build()
@@ -703,6 +728,7 @@ class PlaybackService : MediaLibraryService() {
         recycleAppLogoBitmap()
         // Orden: primero la sesión (deja de recibir controladores), luego el ejecutor (termina lo
         // pendiente sin aceptar más) y el repositorio, y por último el player.
+        AutoArtworkProvider.detach(autoLibraryRepository)
         mediaSession.release()
         autoLibraryExecutor.shutdown()
         autoLibraryRepository.release()

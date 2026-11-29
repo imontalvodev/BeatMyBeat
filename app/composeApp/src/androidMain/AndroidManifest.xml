@@ -76,6 +76,14 @@
             android:name=".ui.feature.update.ApkUpdateInstallActionReceiver"
             android:exported="false" />
 
+        <!-- Carátulas para Android Auto (miniaturas JPEG). No exportado: el coche accede por permiso
+             de URI que concede AutoLibraryCallback.onConnect. -->
+        <provider
+            android:name=".playback.AutoArtworkProvider"
+            android:authorities="${applicationId}.autoart"
+            android:exported="false"
+            android:grantUriPermissions="true" />
+
         <provider
             android:name="androidx.core.content.FileProvider"
             android:authorities="${applicationId}.fileprovider"

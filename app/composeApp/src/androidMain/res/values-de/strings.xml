@@ -386,4 +386,11 @@
     <string name="auto_browse_favorites">Favoriten</string>
     <string name="auto_browse_playlists">Playlists</string>
     <string name="auto_browse_recent">Zuletzt hinzugefügt</string>
+    <string name="auto_browse_library">Bibliothek</string>
+    <string name="auto_browse_albums">Alben</string>
+    <string name="auto_browse_artists">Interpreten</string>
+    <string name="auto_browse_shuffle">Zufallswiedergabe</string>
+    <string name="auto_permission_message">Erlaube BeatMyBeat den Zugriff auf deine Musik, um hier deine Bibliothek zu sehen.</string>
+    <string name="auto_permission_action">Auf dem Handy öffnen</string>
+    <string name="auto_action_repeat">Wiederholen</string>
 </resources>

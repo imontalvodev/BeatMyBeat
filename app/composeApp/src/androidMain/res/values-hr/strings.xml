@@ -393,4 +393,11 @@
     <string name="auto_browse_favorites">Favoriti</string>
     <string name="auto_browse_playlists">Playliste</string>
     <string name="auto_browse_recent">Nedavno</string>
+    <string name="auto_browse_library">Biblioteka</string>
+    <string name="auto_browse_albums">Albumi</string>
+    <string name="auto_browse_artists">Izvođači</string>
+    <string name="auto_browse_shuffle">Nasumično</string>
+    <string name="auto_permission_message">Dopusti BeatMyBeatu pristup glazbi kako bi ovdje vidio svoju biblioteku.</string>
+    <string name="auto_permission_action">Otvori na telefonu</string>
+    <string name="auto_action_repeat">Ponavljanje</string>
 </resources>

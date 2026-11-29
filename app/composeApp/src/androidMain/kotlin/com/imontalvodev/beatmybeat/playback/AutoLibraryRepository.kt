@@ -161,6 +161,10 @@ class AutoLibraryRepository(context: Context) {
         favorites = appContext.getString(R.string.auto_browse_favorites),
         playlists = appContext.getString(R.string.auto_browse_playlists),
         recent = appContext.getString(R.string.auto_browse_recent),
+        library = appContext.getString(R.string.auto_browse_library),
+        albums = appContext.getString(R.string.auto_browse_albums),
+        artists = appContext.getString(R.string.auto_browse_artists),
+        shuffle = appContext.getString(R.string.auto_browse_shuffle),
     )
 
     private companion object {

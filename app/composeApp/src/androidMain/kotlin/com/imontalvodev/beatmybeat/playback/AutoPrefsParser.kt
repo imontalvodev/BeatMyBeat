@@ -39,7 +39,8 @@ object AutoPrefsParser {
                     val v = songIdsArr.optLong(j, -1L)
                     if (v >= 0) songIds.add(v)
                 }
-                if (id > 0) list.add(AutoPlaylist(id = id, name = name, songIds = songIds))
+                val cover = obj.optString("cover", "").takeIf { it.isNotBlank() }
+                if (id > 0) list.add(AutoPlaylist(id = id, name = name, songIds = songIds, coverPath = cover))
             }
             list
         }.getOrDefault(emptyList())
