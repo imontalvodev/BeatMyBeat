@@ -15,6 +15,7 @@
     <string name="android_auto_setup_step1_body">In your phone settings, search for \"Android Auto\". On Xiaomi/HyperOS: Settings → Apps → Manage apps → Android Auto → Additional settings in the app.</string>
     <string name="android_auto_setup_open_button">Open Android Auto</string>
     <string name="android_auto_setup_open_failed">Could not open Android Auto. Open it from your phone settings.</string>
+    <string name="android_auto_setup_not_installed">Android Auto is not installed on this phone. Install it from Google Play to continue.</string>
     <string name="android_auto_setup_step2_title">Turn on developer mode</string>
     <string name="android_auto_setup_step2_body">Scroll down to \"Version\" and tap it about 10 times. Accept the prompt that appears.</string>
     <string name="android_auto_setup_step3_title">Open the developer settings</string>

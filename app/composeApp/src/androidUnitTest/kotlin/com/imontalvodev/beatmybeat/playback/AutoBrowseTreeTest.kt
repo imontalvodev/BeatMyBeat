@@ -468,8 +468,9 @@ class AutoBrowseTreeTest {
     fun mapStartIndexOfDroppedItemUsesNextAndHandlesInvalid() {
         // El elemento pedido se descartó: se usa el siguiente con salida.
         assertEquals(1, AutoBrowseTree.mapStartIndex(listOf(1, 0, 1), 1))
-        // Descartado y último: se ajusta al último elemento disponible.
-        assertEquals(0, AutoBrowseTree.mapStartIndex(listOf(1, 0), 1))
+        // Descartado y sin ningún elemento posterior que produzca salida: -1 (el llamador decide).
+        assertEquals(-1, AutoBrowseTree.mapStartIndex(listOf(1, 0), 1))
+        assertEquals(-1, AutoBrowseTree.mapStartIndex(listOf(1, 0, 0), 1))
         assertEquals(-1, AutoBrowseTree.mapStartIndex(listOf(0, 0), 0))
         assertEquals(-1, AutoBrowseTree.mapStartIndex(listOf(1, 1), 5))
         assertEquals(-1, AutoBrowseTree.mapStartIndex(listOf(1, 1), -1))

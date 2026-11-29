@@ -19,6 +19,11 @@
         android:name="android.permission.WRITE_EXTERNAL_STORAGE"
         android:maxSdkVersion="28" />
 
+    <!-- Visibilidad de paquetes (API 30+): la guía de Ajustes comprueba si Android Auto está instalado. -->
+    <queries>
+        <package android:name="com.google.android.projection.gearhead" />
+    </queries>
+
     <application
         android:enableOnBackInvokedCallback="true"
         android:allowBackup="true"

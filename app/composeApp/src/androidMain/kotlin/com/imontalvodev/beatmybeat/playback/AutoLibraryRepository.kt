@@ -33,10 +33,14 @@ data class AutoSavedQueue(
  *
  * Cachés independientes:
  * - Escaneo de MediaStore: [SCAN_TTL_MS]; si sale vacío (sin permiso, biblioteca aún sin indexar)
- *   solo [EMPTY_SCAN_TTL_MS], para reintentar pronto.
+ *   solo [EMPTY_SCAN_TTL_MS], para reintentar pronto. El escaneo (lento, E/S) se hace FUERA del
+ *   cerrojo del árbol y serializado con [scanLock]; el resultado se publica como instantánea
+ *   inmutable (`@Volatile`).
  * - Árbol: se construye una vez por combinación (escaneo, preferencias, idioma). Los cambios en
  *   favoritos/playlists se detectan con un `OnSharedPreferenceChangeListener` (sin tomar el cerrojo,
  *   porque llega por el hilo principal); [release] lo desregistra.
+ * - [lastTree] es una lectura NO bloqueante del último árbol construido: la usan los hilos binder
+ *   del proveedor de carátulas, que nunca deben esperar a un escaneo.
  */
 class AutoLibraryRepository(context: Context) {
 
@@ -44,10 +48,21 @@ class AutoLibraryRepository(context: Context) {
     private val scanner = MediaStoreScanner(appContext)
     private val prefs = appContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
 
+    /** Resultado inmutable de un escaneo. */
+    private class ScanSnapshot(val tracks: List<DeviceTrack>, val atElapsed: Long, val generation: Int)
+
+    /** Protege solo la construcción/caché del árbol (en memoria, sin E/S). */
     private val lock = Any()
-    private var cachedTracks: List<DeviceTrack>? = null
-    private var cachedTracksAtElapsed = 0L
-    private var scanGeneration = 0
+
+    /** Serializa los escaneos (un único escaneo a la vez); nunca se mantiene junto con [lock]. */
+    private val scanLock = Any()
+
+    @Volatile
+    private var snapshot: ScanSnapshot? = null
+    private val scanCounter = AtomicInteger(0)
+
+    @Volatile
+    private var latestTree: AutoBrowseTree? = null
 
     private var cachedTree: AutoBrowseTree? = null
     private var treeScanGeneration = -1
@@ -83,15 +98,25 @@ class AutoLibraryRepository(context: Context) {
 
     /** Fuerza un nuevo escaneo en la próxima petición. */
     fun invalidate() {
-        synchronized(lock) { cachedTracks = null }
+        snapshot = null
     }
 
-    /** Bloqueante. Sin permiso de audio la biblioteca queda vacía (y se registra). */
+    /** Último árbol construido (puede estar caducado) o `null` si aún no hay; NUNCA bloquea ni escanea. */
+    fun lastTree(): AutoBrowseTree? = latestTree
+
+    /**
+     * Bloqueante (puede escanear). Sin permiso de audio la biblioteca queda vacía (y se registra).
+     * El escaneo ocurre antes de tomar el cerrojo del árbol.
+     */
     fun tree(): AutoBrowseTree {
+        val scan = scanSnapshot()
         synchronized(lock) {
-            val tracks = tracksLocked()
+            val tracks = scan.tracks
+            val scanGeneration = scan.generation
             val version = prefsVersion.get()
             val localeTag = Locale.getDefault().toLanguageTag()
+            // Otro hilo ya construyó el árbol con un escaneo más reciente: no retroceder.
+            cachedTree?.let { if (treeScanGeneration > scanGeneration) return it }
             cachedTree?.let {
                 if (treeScanGeneration == scanGeneration &&
                     treePrefsVersion == version &&
@@ -110,6 +135,7 @@ class AutoLibraryRepository(context: Context) {
                 ),
             )
             cachedTree = built
+            latestTree = built
             treeScanGeneration = scanGeneration
             treePrefsVersion = version
             treeLocaleTag = localeTag
@@ -119,7 +145,7 @@ class AutoLibraryRepository(context: Context) {
 
     /** Bloqueante. Cola guardada por la UI resuelta contra la biblioteca; `null` si no hay. */
     fun savedQueue(): AutoSavedQueue? {
-        val tracks = synchronized(lock) { tracksLocked() }
+        val tracks = scanSnapshot().tracks
         val raw = prefs.getString(PREF_PLAYBACK_QUEUE_JSON, null)
         if (raw.isNullOrBlank()) return null
         val snapshot = PlaybackQueueSnapshot.fromJson(raw) ?: return null
@@ -132,18 +158,23 @@ class AutoLibraryRepository(context: Context) {
         )
     }
 
-    private fun tracksLocked(): List<DeviceTrack> {
-        val now = SystemClock.elapsedRealtime()
-        val current = cachedTracks
-        if (current != null) {
-            val ttl = if (current.isEmpty()) EMPTY_SCAN_TTL_MS else SCAN_TTL_MS
-            if (now - cachedTracksAtElapsed < ttl) return current
+    /** Instantánea vigente; si caducó, escanea (fuera de [lock]) y publica una nueva. */
+    private fun scanSnapshot(): ScanSnapshot {
+        current(SystemClock.elapsedRealtime())?.let { return it }
+        synchronized(scanLock) {
+            // Otro hilo pudo escanear mientras esperábamos el cerrojo.
+            val now = SystemClock.elapsedRealtime()
+            current(now)?.let { return it }
+            val fresh = ScanSnapshot(scan(), SystemClock.elapsedRealtime(), scanCounter.incrementAndGet())
+            snapshot = fresh
+            return fresh
         }
-        val fresh = scan()
-        cachedTracks = fresh
-        cachedTracksAtElapsed = now
-        scanGeneration++
-        return fresh
+    }
+
+    private fun current(now: Long): ScanSnapshot? {
+        val snap = snapshot ?: return null
+        val ttl = if (snap.tracks.isEmpty()) EMPTY_SCAN_TTL_MS else SCAN_TTL_MS
+        return snap.takeIf { now - it.atElapsed < ttl }
     }
 
     private fun scan(): List<DeviceTrack> {

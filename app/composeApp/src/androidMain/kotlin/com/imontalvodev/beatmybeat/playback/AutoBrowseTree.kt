@@ -191,10 +191,19 @@ object AutoArtworkIds {
     const val PLAYLIST = "p"
 
     /** Hash hexadecimal corto y estable de [value] (SHA-1, 16 caracteres). */
-    fun hash(value: String): String =
-        MessageDigest.getInstance("SHA-1").digest(value.toByteArray(Charsets.UTF_8))
-            .joinToString("") { "%02x".format(it) }
-            .take(16)
+    fun hash(value: String): String {
+        val digest = MessageDigest.getInstance("SHA-1").digest(value.toByteArray(Charsets.UTF_8))
+        val out = CharArray(HASH_LENGTH)
+        for (i in 0 until HASH_LENGTH / 2) {
+            val b = digest[i].toInt() and 0xFF
+            out[i * 2] = HEX[b ushr 4]
+            out[i * 2 + 1] = HEX[b and 0x0F]
+        }
+        return String(out)
+    }
+
+    private const val HASH_LENGTH = 16
+    private val HEX = "0123456789abcdef".toCharArray()
 
     /** Ruta (sin `/` inicial) de la carátula de una pista, a partir de su URI de reproducción. */
     fun trackPath(trackUri: String): String = "$TRACK/${hash(trackUri)}"
@@ -237,7 +246,18 @@ class AutoBrowseTree(
     private val tracksByArtKey: Map<String, DeviceTrack> =
         tracks.associateBy { AutoArtworkIds.hash(it.uri) }
 
-    private val songsSorted: List<DeviceTrack> = tracks.sortedWith(TITLE_ORDER)
+    /** Orden A-Z: la clave normalizada se calcula UNA vez por pista (no en cada comparación). */
+    private val songsSorted: List<DeviceTrack> = tracks
+        .map { sortKey(it.title) to it }
+        .sortedBy { it.first }
+        .map { it.second }
+
+    /** Texto normalizado de título/artista/álbum por pista; solo se calcula al primer uso (búsqueda). */
+    private class SearchEntry(val title: String, val artist: String, val album: String?)
+
+    private val searchIndex: Map<Long, SearchEntry> by lazy {
+        songsSorted.associate { it.id to SearchEntry(normalize(it.title), normalize(it.artist), it.album?.let(::normalize)) }
+    }
 
     private val favoriteTracks: List<DeviceTrack> =
         songsSorted.filter { it.id in favoriteIds }
@@ -256,7 +276,9 @@ class AutoBrowseTree(
         .map { (k, list) ->
             Group(AutoArtworkIds.hash(k), list.first().album.orEmpty().trim(), list.first().artist, list)
         }
-        .sortedWith(compareBy({ sortKey(it.name) }, { normalize(it.artist.orEmpty()) }))
+        .map { Triple(sortKey(it.name), normalize(it.artist.orEmpty()), it) }
+        .sortedWith(compareBy({ it.first }, { it.second }))
+        .map { it.third }
 
     private val albumsByKey: Map<String, Group> = albums.associateBy { it.key }
 
@@ -264,7 +286,9 @@ class AutoBrowseTree(
         .filter { it.artist.isNotBlank() }
         .groupBy { normalize(it.artist) }
         .map { (k, list) -> Group(AutoArtworkIds.hash(k), list.first().artist.trim(), null, list) }
-        .sortedBy { sortKey(it.name) }
+        .map { sortKey(it.name) to it }
+        .sortedBy { it.first }
+        .map { it.second }
 
     private val artistsByKey: Map<String, Group> = artists.associateBy { it.key }
 
@@ -388,7 +412,7 @@ class AutoBrowseTree(
         if (q.isEmpty()) return AutoSearchResults(emptyList(), emptyList(), emptyList(), emptyList())
         // Primero las que empiezan por la consulta; el resto conserva el orden alfabético.
         val songs = songsSorted.filter { matchesTrack(it, q) }
-            .sortedBy { if (normalize(it.title).startsWith(q)) 0 else 1 }
+            .sortedBy { if (searchIndex[it.id]?.title?.startsWith(q) == true) 0 else 1 }
             .take(SEARCH_GROUP_LIMIT)
             .mapIndexed { i, t ->
                 trackNode(AutoMediaIds.SEARCH_PARENT, i, t).copy(groupTitle = labels.songs)
@@ -445,10 +469,10 @@ class AutoBrowseTree(
         return if (list.size > 1) listOf(shuffleNode(parentId)) + nodes else nodes
     }
 
-    private fun matchesTrack(t: DeviceTrack, q: String): Boolean =
-        normalize(t.title).contains(q) ||
-            normalize(t.artist).contains(q) ||
-            (t.album?.let { normalize(it).contains(q) } ?: false)
+    private fun matchesTrack(t: DeviceTrack, q: String): Boolean {
+        val e = searchIndex[t.id] ?: return false
+        return e.title.contains(q) || e.artist.contains(q) || (e.album?.contains(q) ?: false)
+    }
 
     private fun categoryNode(id: String): AutoNode {
         val isTab = id == AutoMediaIds.RECENT || id == AutoMediaIds.FAVORITES ||
@@ -569,8 +593,6 @@ class AutoBrowseTree(
             return (if (n.firstOrNull()?.isLetter() == true) "1" else "0") + n
         }
 
-        private val TITLE_ORDER: Comparator<DeviceTrack> = compareBy { sortKey(it.title) }
-
         /** Título interno de la raíz (no se muestra en Auto). */
         const val ROOT_TITLE = "BeatMyBeat"
 
@@ -578,13 +600,13 @@ class AutoBrowseTree(
          * Traduce el índice de inicio pedido sobre la lista de entrada al índice equivalente en la
          * lista de salida, cuando cada elemento de entrada produce [outputCounts] elementos
          * (0 = descartado, >1 = expandido). Si el elemento pedido se descartó, se usa el siguiente
-         * que produzca salida. Devuelve -1 si no hay salida o [startIndex] es inválido.
+         * que produzca salida. Devuelve -1 si [startIndex] es inválido o ni él ni ningún elemento
+         * posterior produce salida (el llamador decide el respaldo).
          */
         fun mapStartIndex(outputCounts: List<Int>, startIndex: Int): Int {
-            val total = outputCounts.sum()
-            if (total == 0 || startIndex !in outputCounts.indices) return -1
-            val offset = outputCounts.take(startIndex).sum()
-            return offset.coerceAtMost(total - 1)
+            if (startIndex !in outputCounts.indices) return -1
+            if (outputCounts.drop(startIndex).sum() == 0) return -1
+            return outputCounts.take(startIndex).sum()
         }
 
         /**

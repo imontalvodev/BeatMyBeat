@@ -15,6 +15,7 @@
     <string name="android_auto_setup_step1_body">U postavkama mobitela potražite „Android Auto“. Na Xiaomi/HyperOS: Postavke → Aplikacije → Upravljanje aplikacijama → Android Auto → Dodatne postavke u aplikaciji.</string>
     <string name="android_auto_setup_open_button">Otvori Android Auto</string>
     <string name="android_auto_setup_open_failed">Android Auto nije moguće otvoriti. Otvorite ga iz postavki mobitela.</string>
+    <string name="android_auto_setup_not_installed">Android Auto nije instaliran na ovom mobitelu. Instalirajte ga iz trgovine Google Play za nastavak.</string>
     <string name="android_auto_setup_step2_title">Uključite razvojni način</string>
     <string name="android_auto_setup_step2_body">Spustite se do „Verzija“ i dodirnite je oko 10 puta. Potvrdite prikazanu poruku.</string>
     <string name="android_auto_setup_step3_title">Otvorite razvojne postavke</string>

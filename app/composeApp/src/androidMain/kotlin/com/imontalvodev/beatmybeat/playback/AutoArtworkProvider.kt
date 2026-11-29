@@ -20,7 +20,8 @@ import com.imontalvodev.beatmybeat.service.PlaybackArtworkHelper
 import com.imontalvodev.beatmybeat.ui.network.BitmapDecoding
 import java.io.File
 import java.io.FileNotFoundException
-import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.Executors
+import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.Semaphore
 
 /**
@@ -51,26 +52,27 @@ class AutoArtworkProvider : ContentProvider() {
         // Solo lectura: nadie escribe en la caché a través del proveedor.
         if (mode != "r") throw SecurityException("AutoArtworkProvider es de solo lectura")
         val ctx = context ?: throw FileNotFoundException("Sin contexto")
-        if (uri.authority != authority(ctx)) throw FileNotFoundException("Authority desconocida")
-        val segments = uri.pathSegments
-        if (segments.size != 2) throw FileNotFoundException("Ruta no válida")
-        val path = "${segments[0]}/${segments[1]}"
-        val sizePx = requestedSize(uri)
+        val path = AutoArtworkRules.parsePath(uri.authority, authority(ctx), uri.pathSegments)
+            ?: throw FileNotFoundException("Ruta no válida")
+        val sizePx = AutoArtworkRules.parseSize(uri.getQueryParameter(QUERY_SIZE), hostArtSizePx)
 
-        val file = try {
-            render(ctx.applicationContext, path, sizePx)
-        } catch (e: FileNotFoundException) {
-            throw e
-        } catch (t: Throwable) {
-            Logger.w(TAG, "No se pudo generar la carátula $path: ${t.message}")
-            throw FileNotFoundException("Carátula no disponible")
+        // Un reintento: la caché puede expulsar el fichero entre render() y open().
+        for (attempt in 0..1) {
+            val file = try {
+                render(ctx.applicationContext, path, sizePx)
+            } catch (e: FileNotFoundException) {
+                throw e
+            } catch (t: Throwable) {
+                Logger.w(TAG, "No se pudo generar la carátula $path: ${t.message}")
+                throw FileNotFoundException("Carátula no disponible")
+            }
+            try {
+                return ParcelFileDescriptor.open(file, ParcelFileDescriptor.MODE_READ_ONLY)
+            } catch (e: FileNotFoundException) {
+                if (attempt == 1) throw e
+            }
         }
-        return ParcelFileDescriptor.open(file, ParcelFileDescriptor.MODE_READ_ONLY)
-    }
-
-    private fun requestedSize(uri: Uri): Int {
-        val asked = uri.getQueryParameter(QUERY_SIZE)?.toIntOrNull()
-        return normalizeSize(asked ?: hostArtSizePx)
+        throw FileNotFoundException("Carátula no disponible")
     }
 
     /** Devuelve el JPEG de [path] (de la caché o recién generado); falla si no es de la biblioteca. */
@@ -80,7 +82,7 @@ class AutoArtworkProvider : ContentProvider() {
 
         val coverFile = source.coverPath?.let { safeCoverFile(ctx, it) }
         val key = AutoArtworkIds.hash(
-            "$path|${coverFile?.let { "${it.path}:${it.lastModified()}" }}|${source.trackUris.joinToString(",")}|$sizePx",
+            "v$RENDER_VERSION|$path|${coverFile?.let { "${it.path}:${it.lastModified()}" }}|${source.trackUris.joinToString(",")}|$sizePx",
         )
         val cached = File(dir, "$key.jpg")
         if (cached.length() > 0L) {
@@ -94,7 +96,6 @@ class AutoArtworkProvider : ContentProvider() {
             if (cached.length() > 0L) return cached // otro hilo lo generó mientras esperábamos
             val bitmap = decodeBest(ctx, coverFile, source.trackUris, sizePx)
             if (bitmap == null) {
-                if (withoutArt.size >= MAX_NEGATIVE_ENTRIES) withoutArt.clear()
                 withoutArt.add(key)
                 return placeholder(ctx, dir, sizePx)
             }
@@ -110,22 +111,26 @@ class AutoArtworkProvider : ContentProvider() {
         }
     }
 
-    /** Busca el elemento en el árbol; si no está, refresca la biblioteca una vez (pista recién añadida). */
+    /**
+     * Busca el elemento en el ÚLTIMO árbol construido, sin bloquear nunca (los hilos binder no
+     * deben esperar a un escaneo de MediaStore). Si no está —o aún no hay árbol— lanza un refresco
+     * en segundo plano y falla con "no encontrado"; la siguiente petición ya verá la biblioteca nueva.
+     */
     private fun lookupSource(ctx: Context, path: String): AutoArtSource? {
         val repo = repositoryFor(ctx)
-        repo.tree().artSource(path)?.let { return it }
-        val now = SystemClock.elapsedRealtime()
-        if (now - lastRefreshAt < REFRESH_MIN_INTERVAL_MS) return null
-        lastRefreshAt = now
-        repo.invalidate()
-        return repo.tree().artSource(path)
+        repo.lastTree()?.artSource(path)?.let { return it }
+        requestRefresh(repo)
+        return null
     }
 
     /** Foto de playlist solo si es un fichero real dentro de la carpeta privada de la app. */
     private fun safeCoverFile(ctx: Context, path: String): File? = runCatching {
         val file = File(path).canonicalFile
         val root = ctx.filesDir.canonicalFile
-        file.takeIf { it.isFile && it.path.startsWith(root.path + File.separator) }
+        file.takeIf {
+            it.isFile && AutoArtworkRules.isInside(root.path, it.path) &&
+                AutoArtworkRules.isCoverSizeAcceptable(it.length())
+        }
     }.getOrNull()
 
     /** Primera imagen utilizable: foto propia y, si no, la primera pista con carátula. */
@@ -213,8 +218,11 @@ class AutoArtworkProvider : ContentProvider() {
 
     /** Acota la caché: si pasa de [MAX_FILES]/[MAX_BYTES] borra lo menos usado hasta el 75 %. */
     private fun trim(dir: File) {
-        val files = dir.listFiles { f -> f.isFile && f.name.endsWith(".jpg") && !f.name.startsWith(PLACEHOLDER_PREFIX) }
-            ?: return
+        val fresh = System.currentTimeMillis() - TRIM_GRACE_MS
+        // Los ficheros recién servidos no se tocan: quien los acaba de recibir aún los va a abrir.
+        val files = dir.listFiles { f ->
+            f.isFile && f.name.endsWith(".jpg") && !f.name.startsWith(PLACEHOLDER_PREFIX) && f.lastModified() < fresh
+        } ?: return
         var total = files.sumOf { it.length() }
         if (files.size <= MAX_FILES && total <= MAX_BYTES) return
         var count = files.size
@@ -248,14 +256,16 @@ class AutoArtworkProvider : ContentProvider() {
         private const val DIR = "auto_artwork"
         private const val PLACEHOLDER_PREFIX = "placeholder_"
         private const val JPEG_QUALITY = 85
+
+        /** Súbelo al cambiar el recorte, la calidad o el origen de imagen: invalida la caché en disco. */
+        private const val RENDER_VERSION = 1
+        private const val TRIM_GRACE_MS = 60_000L
+        private const val NO_ART_TTL_MS = 10 * 60_000L
         private const val LOGO_FRACTION = 0.56f
         private const val PLACEHOLDER_TOP = 0xFF0E1A20.toInt()
         private const val PLACEHOLDER_BOTTOM = 0xFF0B6A70.toInt()
 
-        const val DEFAULT_SIZE_PX = 320
-        private const val MIN_SIZE_PX = 128
-        private const val MAX_SIZE_PX = 1024
-        private const val SIZE_STEP = 64
+        const val DEFAULT_SIZE_PX = AutoArtworkRules.DEFAULT_SIZE_PX
 
         private const val MAX_FILES = 600
         private const val MAX_BYTES = 40L * 1024 * 1024
@@ -269,8 +279,13 @@ class AutoArtworkProvider : ContentProvider() {
 
         private val renderLimiter = Semaphore(3)
         private val placeholderLock = Any()
-        private val withoutArt: MutableSet<String> = ConcurrentHashMap.newKeySet()
-        private val grantedPackages: MutableSet<String> = ConcurrentHashMap.newKeySet()
+        /** Claves sin imagen conocida; caduca ([NO_ART_TTL_MS]) para reintentar si cambian las etiquetas. */
+        private val withoutArt = ExpiringKeySet(NO_ART_TTL_MS, MAX_NEGATIVE_ENTRIES) { SystemClock.elapsedRealtime() }
+
+        private val refreshing = AtomicBoolean(false)
+        private val refreshExecutor by lazy {
+            Executors.newSingleThreadExecutor { r -> Thread(r, "auto-art-refresh").apply { isDaemon = true } }
+        }
 
         @Volatile
         private var lastRefreshAt = 0L
@@ -284,31 +299,49 @@ class AutoArtworkProvider : ContentProvider() {
 
         fun authority(context: Context): String = "${context.packageName}.autoart"
 
-        /** Tamaño dentro de [MIN_SIZE_PX]..[MAX_SIZE_PX], en múltiplos de 64 (menos variantes en caché). */
-        fun normalizeSize(px: Int): Int {
-            val clamped = px.coerceIn(MIN_SIZE_PX, MAX_SIZE_PX)
-            return ((clamped + SIZE_STEP / 2) / SIZE_STEP * SIZE_STEP).coerceAtLeast(MIN_SIZE_PX)
+        /** Refresca la biblioteca en segundo plano (una a la vez, y como mucho cada 15 s). */
+        private fun requestRefresh(repo: AutoLibraryRepository) {
+            val now = SystemClock.elapsedRealtime()
+            if (now - lastRefreshAt < REFRESH_MIN_INTERVAL_MS) return
+            if (!refreshing.compareAndSet(false, true)) return
+            lastRefreshAt = now
+            try {
+                refreshExecutor.execute {
+                    try {
+                        repo.invalidate()
+                        repo.tree()
+                    } catch (t: Throwable) {
+                        Logger.w(TAG, "Refresco de biblioteca para carátulas falló: ${t.message}")
+                    } finally {
+                        refreshing.set(false)
+                    }
+                }
+            } catch (e: RuntimeException) {
+                refreshing.set(false)
+            }
         }
 
         /** El coche pide el tamaño en `rootHints`; `<= 0` o ausente deja el valor por defecto. */
         fun setHostArtSize(px: Int) {
-            if (px > 0) hostArtSizePx = normalizeSize(px)
+            if (px > 0) hostArtSizePx = AutoArtworkRules.normalizeSize(px)
         }
 
         /** `content://<authority>/<ruta>[?s=<px>]` para una ruta de [AutoArtworkIds]. */
         fun uriFor(context: Context, path: String, sizePx: Int? = null): Uri {
             val builder = Uri.Builder().scheme("content").authority(authority(context)).encodedPath("/$path")
-            if (sizePx != null) builder.appendQueryParameter(QUERY_SIZE, normalizeSize(sizePx).toString())
+            if (sizePx != null) builder.appendQueryParameter(QUERY_SIZE, AutoArtworkRules.normalizeSize(sizePx).toString())
             return builder.build()
         }
 
         /**
-         * Concede lectura de todo el proveedor al controlador [packageName] (una vez por proceso).
-         * El proveedor no está exportado, así que el coche solo puede bajar las imágenes con este
-         * permiso por prefijo. Se omite el propio paquete; los fallos (paquete ausente) se ignoran.
+         * Concede lectura de todo el proveedor al controlador [packageName]. Se repite en CADA
+         * conexión (es barato e idempotente): así, si el proceso se reinicia mientras Auto sigue
+         * conectado, el acceso no se pierde. El proveedor no está exportado, así que el coche solo
+         * puede bajar las imágenes con este permiso por prefijo. Se omite el propio paquete; los
+         * fallos (paquete ausente) se ignoran.
          */
         fun grantTo(context: Context, packageName: String) {
-            if (packageName == context.packageName || !grantedPackages.add(packageName)) return
+            if (packageName == context.packageName) return
             try {
                 context.grantUriPermission(
                     packageName,
@@ -316,7 +349,6 @@ class AutoArtworkProvider : ContentProvider() {
                     Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_PREFIX_URI_PERMISSION,
                 )
             } catch (e: RuntimeException) {
-                grantedPackages.remove(packageName)
                 Logger.w(TAG, "No se pudo conceder acceso a $packageName: ${e.message}")
             }
         }

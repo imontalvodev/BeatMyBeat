@@ -2,6 +2,8 @@ package com.imontalvodev.beatmybeat.ui.feature.profile
 
 import android.content.Context
 import android.content.Intent
+import android.content.pm.PackageManager
+import android.os.Build
 import android.net.Uri
 import android.provider.Settings
 import android.widget.Toast
@@ -35,6 +37,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
@@ -94,6 +97,7 @@ fun AndroidAutoSetupScreen(
         colors = listOf(palette.backgroundTop, palette.backgroundBottom),
     )
     val openFailedMessage = stringResource(R.string.android_auto_setup_open_failed)
+    val autoInstalled = remember(context) { context.isAndroidAutoInstalled() }
 
     Column(
         modifier = modifier
@@ -145,9 +149,17 @@ fun AndroidAutoSetupScreen(
                 ) {
                     // El botón vive en el primer paso: Android Auto no tiene icono de lanzador.
                     if (index == 0) {
+                        if (!autoInstalled) {
+                            Text(
+                                text = stringResource(R.string.android_auto_setup_not_installed),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.error,
+                                modifier = Modifier.padding(top = Spacing.xs),
+                            )
+                        }
                         FilledTonalButton(
                             onClick = {
-                                if (!context.openAndroidAuto()) {
+                                if (!context.openAndroidAuto(autoInstalled)) {
                                     Toast.makeText(context, openFailedMessage, Toast.LENGTH_LONG).show()
                                 }
                             },
@@ -223,16 +235,35 @@ fun AndroidAutoSetupScreen(
 }
 
 /**
- * Abre la ficha de Android Auto en los ajustes del sistema (desde ahí se llega a «Ajustes
- * adicionales en la aplicación»); si falla, la ficha de Google Play. Devuelve false si nada abrió.
- * startActivity no está sujeto al filtrado de visibilidad de paquetes, no hace falta <queries>.
+ * `true` si Android Auto está instalado. Requiere `<queries>` en el manifest (visibilidad de
+ * paquetes, API 30+); ante cualquier fallo se asume que no está.
  */
-private fun Context.openAndroidAuto(): Boolean {
-    val attempts = listOf(
-        Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:$ANDROID_AUTO_PACKAGE")),
+private fun Context.isAndroidAutoInstalled(): Boolean = runCatching {
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+        packageManager.getPackageInfo(ANDROID_AUTO_PACKAGE, PackageManager.PackageInfoFlags.of(0))
+    } else {
+        @Suppress("DEPRECATION")
+        packageManager.getPackageInfo(ANDROID_AUTO_PACKAGE, 0)
+    }
+}.isSuccess
+
+/**
+ * Abre la ficha de Android Auto en los ajustes del sistema (desde ahí se llega a «Ajustes
+ * adicionales en la aplicación»). Si no está instalado, esa pantalla se abriría vacía sin lanzar
+ * error, así que se va directo a Google Play. Devuelve false si nada abrió.
+ */
+private fun Context.openAndroidAuto(installed: Boolean): Boolean {
+    val playStore = listOf(
         Intent(Intent.ACTION_VIEW, Uri.parse("market://details?id=$ANDROID_AUTO_PACKAGE")),
         Intent(Intent.ACTION_VIEW, Uri.parse("https://play.google.com/store/apps/details?id=$ANDROID_AUTO_PACKAGE")),
     )
+    val attempts = if (installed) {
+        listOf(
+            Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:$ANDROID_AUTO_PACKAGE")),
+        ) + playStore
+    } else {
+        playStore
+    }
     return attempts.any { intent -> runCatching { startActivity(intent) }.isSuccess }
 }
 

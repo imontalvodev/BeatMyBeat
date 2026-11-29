@@ -120,22 +120,30 @@ así que hace falta un `ContentProvider` propio: `playback/AutoArtworkProvider.k
 
 - **Rutas** (la URI solo lleva claves opacas, nunca rutas de fichero): `/t/<hash(uri pista)>`,
   `/a/<clave álbum>`, `/r/<clave artista>`, `/p/<idPlaylist>`. Cada petición se valida contra el árbol
-  actual (`AutoBrowseTree.artSource`); lo que no esté en la biblioteca da `FileNotFoundException`. Si
-  no aparece, se refresca la biblioteca una vez (máx. cada 15 s) por si la pista es nueva.
+  último árbol construido (`AutoLibraryRepository.lastTree()`, lectura **no bloqueante**: los hilos
+  binder nunca esperan a un escaneo de MediaStore; el escaneo se hace fuera del cerrojo del árbol). Lo
+  que no esté da `FileNotFoundException` y dispara un refresco en segundo plano (un hilo, máx. cada
+  15 s), así que una pista recién añadida tendrá carátula en la siguiente petición. La validación de la
+  URI (authority, dos segmentos, prefijos `t/a/r/p`, id alfanumérico, tamaño) vive en
+  `AutoArtworkRules` (puro, con tests).
 - **Origen de la imagen**: pista = su carátula (`PlaybackArtworkHelper`: etiqueta embebida y luego
   `.meta.json`); álbum/artista = la primera de sus 6 primeras pistas que tenga imagen; playlist = su
-  foto (`cover`, solo si es un fichero dentro de `filesDir`) y, si no, la primera pista con imagen.
+  foto (`cover`, solo si es un fichero dentro de `filesDir` y de como máximo 8 MB) y, si no, la primera
+  pista con imagen.
 - **Tamaño**: el que pide el coche en las pistas de la raíz (`MEDIA_ART_SIZE_PIXELS`, por defecto
   320 px); `?s=<px>` lo sobrescribe (los `MediaItem` del reproductor piden 512). Recorte cuadrado
   centrado, JPEG calidad 85, múltiplos de 64 entre 128 y 1024.
 - **Caché en disco** `cacheDir/auto_artwork/` (clave = ruta + origen + tamaño): máx. 600 ficheros /
   40 MB, se expulsan los menos usados (fecha de modificación actualizada al servir). Escritura a
-  temporal + renombrado; máx. 3 generaciones a la vez.
+  temporal + renombrado; máx. 3 generaciones a la vez; los ficheros de menos de 60 s no se expulsan y
+  `openFile` reintenta una vez si aun así desaparece. La clave incluye `RENDER_VERSION` (súbela si
+  cambias el recorte/calidad).
 - **Sin imagen**: portada de marca (degradado + logo) generada una vez por tamaño
-  (`placeholder_<px>.jpg`). Las pistas sin imagen se recuerdan en memoria para no reintentar.
+  (`placeholder_<px>.jpg`). Las pistas sin imagen se recuerdan en memoria 10 min para no reintentar.
 - **Permiso de lectura**: el proveedor no está exportado, así que `onConnect` concede a cada
-  controlador `grantUriPermission(paquete, content://<authority>/, READ | PREFIX)` (una vez por
-  paquete y proceso; se omite el propio). El permiso por prefijo cubre todas las rutas y dura hasta
+  controlador `grantUriPermission(paquete, content://<authority>/, READ | PREFIX)` en **cada**
+  conexión (barato e idempotente: sobrevive a un reinicio del proceso con Auto conectado; se omite el
+  propio paquete). El permiso por prefijo cubre todas las rutas y dura hasta
   reiniciar el dispositivo.
 - **Dónde se usa**: elementos de navegación (pestañas con icono `android.resource://`, categorías,
   álbumes, artistas, playlists, canciones, "Aleatorio") **y** los `MediaItem` del reproductor
