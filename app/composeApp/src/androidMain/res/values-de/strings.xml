@@ -380,4 +380,10 @@
     <string name="player_playlist_remove_photo">Foto entfernen</string>
     <string name="player_playlist_photo_error">Dieses Bild konnte nicht verwendet werden.</string>
     <string name="player_playlist_reorder_cd">Playlist verschieben</string>
+
+    <!-- Android Auto: categorías del árbol de navegación -->
+    <string name="auto_browse_songs">Songs</string>
+    <string name="auto_browse_favorites">Favoriten</string>
+    <string name="auto_browse_playlists">Playlists</string>
+    <string name="auto_browse_recent">Zuletzt hinzugefügt</string>
 </resources>

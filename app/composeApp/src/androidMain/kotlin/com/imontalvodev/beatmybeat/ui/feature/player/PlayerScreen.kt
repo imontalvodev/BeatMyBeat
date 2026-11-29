@@ -191,7 +191,7 @@ import kotlin.math.roundToInt
 import kotlin.random.Random
 
 internal fun Context.sendPlaybackForegroundAction(action: String) {
-    val intent = Intent(this, PlaybackService::class.java).setAction(action)
+    val intent = PlaybackService.createActionIntent(this, action)
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
         ContextCompat.startForegroundService(this, intent)
     } else {

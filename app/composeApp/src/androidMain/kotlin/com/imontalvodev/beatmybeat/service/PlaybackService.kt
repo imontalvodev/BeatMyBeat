@@ -3,17 +3,19 @@
 package com.imontalvodev.beatmybeat.service
 
 import android.app.Notification
+import android.app.SearchManager
 import android.app.PendingIntent
-import android.app.Service
 import android.annotation.SuppressLint
 import android.graphics.Bitmap
 import android.os.Build
+import android.content.Context
 import android.content.Intent
 import android.os.Binder
 import android.os.Handler
 import android.os.IBinder
 import android.os.Looper
 import android.os.SystemClock
+import android.provider.MediaStore
 import androidx.media3.common.AudioAttributes
 import androidx.media3.common.C
 import androidx.media3.common.MediaItem
@@ -34,12 +36,20 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import org.json.JSONArray
 import org.json.JSONObject
+import java.security.MessageDigest
+import java.util.UUID
 import java.util.concurrent.Executors
+import java.util.concurrent.RejectedExecutionException
 import kotlin.OptIn
 import androidx.annotation.OptIn as AndroidOptIn
 import androidx.core.app.NotificationCompat
+import androidx.core.content.ContextCompat
+import androidx.media3.session.MediaLibraryService
 import androidx.media3.session.MediaSession
 import androidx.media3.session.MediaStyleNotificationHelper
+import com.imontalvodev.beatmybeat.playback.AutoLibraryCallback
+import com.imontalvodev.beatmybeat.playback.AutoLibraryRepository
+import com.imontalvodev.beatmybeat.ui.data.DeviceTrack
 
 /**
  * Servicio de reproducción basado en Media3 ExoPlayer.
@@ -47,9 +57,13 @@ import androidx.media3.session.MediaStyleNotificationHelper
  * Expone un [Binder] para que la UI del reproductor acceda al [ExoPlayer] directamente.
  * Esto garantiza que player.seekTo(ms) sea una llamada síncrona al reproductor,
  * sin pasar por el sistema de intents (que era la causa del bug de seek).
+ *
+ * Es además un [MediaLibraryService] para Android Auto: expone una [MediaLibrarySession] con el
+ * árbol de navegación (ver [AutoLibraryCallback]). La notificación y el primer plano siguen siendo
+ * los propios de la app: [onUpdateNotification] evita que Media3 publique una segunda notificación.
  */
 @AndroidOptIn(markerClass = [UnstableApi::class])
-class PlaybackService : Service() {
+class PlaybackService : MediaLibraryService() {
 
     inner class LocalBinder : Binder() {
         val service: PlaybackService get() = this@PlaybackService
@@ -72,7 +86,10 @@ class PlaybackService : Service() {
 
     private val binder = LocalBinder()
     private lateinit var exoPlayer: ExoPlayer
-    private lateinit var mediaSession: MediaSession
+    private lateinit var mediaSession: MediaLibrarySession
+    /** Hilo de fondo para el escaneo de biblioteca de Android Auto (los callbacks llegan en main). */
+    private val autoLibraryExecutor = Executors.newSingleThreadExecutor()
+    private lateinit var autoLibraryRepository: AutoLibraryRepository
     private val mainHandler = Handler(Looper.getMainLooper())
     private val artworkExecutor = Executors.newSingleThreadExecutor()
     private var notificationArtwork: Bitmap? = null
@@ -153,7 +170,12 @@ class PlaybackService : Service() {
             .build()
         exoPlayer.setWakeMode(C.WAKE_MODE_LOCAL)
 
-        mediaSession = MediaSession.Builder(this, exoPlayer)
+        autoLibraryRepository = AutoLibraryRepository(this)
+        mediaSession = MediaLibrarySession.Builder(
+            this,
+            exoPlayer,
+            AutoLibraryCallback(autoLibraryRepository, autoLibraryExecutor),
+        )
             .setSessionActivity(buildContentIntent())
             .build()
 
@@ -162,6 +184,9 @@ class PlaybackService : Service() {
         exoPlayer.addListener(object : Player.Listener {
             override fun onIsPlayingChanged(isPlaying: Boolean) {
                 if (isPlaying) {
+                    // Reproducción iniciada sin la UI (p. ej. desde Android Auto o un botón multimedia):
+                    // nadie ha llamado a loadQueue, así que pasamos a primer plano aquí.
+                    ensureForegroundWhilePlaying()
                     mainHandler.post(positionTick)
                 } else {
                     mainHandler.removeCallbacks(positionTick)
@@ -210,14 +235,62 @@ class PlaybackService : Service() {
         _playbackError.value = PlaybackErrorEvent(id = SystemClock.elapsedRealtime(), message = message)
     }
 
-    override fun onBind(intent: Intent?): IBinder = binder
+    override fun onGetSession(controllerInfo: MediaSession.ControllerInfo): MediaLibrarySession? =
+        if (::mediaSession.isInitialized) mediaSession else null
+
+    /**
+     * Media3 solo atiende los intents con acción `androidx.media3.session.MediaLibraryService` o
+     * `android.media.browse.MediaBrowserService` (Android Auto, MediaBrowser). El bind de la UI usa
+     * un Intent sin acción: `super.onBind` devuelve `null` y se entrega el [LocalBinder].
+     */
+    override fun onBind(intent: Intent?): IBinder? = super.onBind(intent) ?: binder
+
+    /**
+     * Sin llamar a super: el comportamiento por defecto de Media3 detiene el servicio al quitar la
+     * app de recientes cuando él no gestiona el primer plano (aquí la notificación es propia).
+     * Se conserva el comportamiento previo a Android Auto: el servicio sigue vivo (sonando o en
+     * pausa) aunque se cierre la tarea; se detiene con ACTION_STOP.
+     */
+    override fun onTaskRemoved(rootIntent: Intent?) {
+        // Intencionadamente vacío.
+    }
+
+    /**
+     * Anula la notificación de Media3 (sin llamar a super): la app publica la suya en
+     * [updateNotification] / [promoteToForegroundIfAllowed].
+     */
+    override fun onUpdateNotification(session: MediaSession, startInForegroundRequired: Boolean) {
+        if (!::exoPlayer.isInitialized) return
+        if (startInForegroundRequired && exoPlayer.mediaItemCount > 0) {
+            promoteToForegroundIfAllowed()
+        } else {
+            updateNotification()
+        }
+    }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        // Media3 gestiona los botones multimedia (ACTION_MEDIA_BUTTON); el resto de acciones son nuestras.
+        super.onStartCommand(intent, flags, startId)
+        val action = intent?.action
+
+        // El servicio está exportado (Android Auto): las acciones propias solo se aceptan con el
+        // token por proceso que añaden createActionIntent / las notificaciones. Se ignora el resto.
+        if (action != null && action in CUSTOM_ACTIONS && !hasValidActionToken(intent)) {
+            Logger.w("PlaybackService", "Acción $action ignorada: token ausente o inválido")
+            satisfyForegroundStartContract()
+            return START_STICKY
+        }
+
         // Notificación persistente si ya hay cola (p. ej. acciones desde segundo plano / notificación).
         if (exoPlayer.mediaItemCount > 0) {
             promoteToForegroundIfAllowed()
         }
-        when (intent?.action) {
+        if (action == MediaStore.INTENT_ACTION_MEDIA_PLAY_FROM_SEARCH) {
+            // No requiere token: es la acción estándar de búsqueda por voz.
+            handlePlayFromSearch(intent.getStringExtra(SearchManager.QUERY))
+            return START_STICKY
+        }
+        when (action) {
             ACTION_PLAY -> {
                 exoPlayer.play()
                 updateNotification()
@@ -249,6 +322,76 @@ class PlaybackService : Service() {
         }
         pushState(force = true)
         return START_STICKY
+    }
+
+    private fun hasValidActionToken(intent: Intent?): Boolean {
+        val received = intent?.getStringExtra(EXTRA_ACTION_TOKEN) ?: return false
+        return MessageDigest.isEqual(received.toByteArray(), actionToken.toByteArray())
+    }
+
+    /**
+     * Si el sistema nos arrancó con `startForegroundService` hay que llamar a `startForeground` en
+     * pocos segundos o la app se cierra. Para intents rechazados / sin nada que reproducir se pasa
+     * un instante a primer plano y se quita, salvo que ya haya cola o reproducción.
+     */
+    private fun satisfyForegroundStartContract() {
+        promoteToForegroundIfAllowed()
+        if (exoPlayer.mediaItemCount == 0 && !exoPlayer.isPlaying) {
+            stopForeground(STOP_FOREGROUND_REMOVE)
+        }
+    }
+
+    /**
+     * Búsqueda por voz (`MEDIA_PLAY_FROM_SEARCH`): la consulta se resuelve en el hilo de fondo con
+     * la misma lógica que Android Auto y se reproduce en el principal. Consulta vacía = reanudar
+     * la cola guardada o, si no hay, toda la biblioteca.
+     */
+    private fun handlePlayFromSearch(query: String?) {
+        // Primer plano ya: el arranque vía startForegroundService exige startForeground a tiempo.
+        promoteToForegroundIfAllowed()
+        try {
+            autoLibraryExecutor.execute {
+                val result = runCatching {
+                    if (query.isNullOrBlank()) {
+                        val saved = autoLibraryRepository.savedQueue()
+                        if (saved != null) {
+                            Triple(saved.tracks, saved.startIndex, saved.positionMs)
+                        } else {
+                            autoLibraryRepository.tree().search("")?.let { Triple(it.tracks, 0, 0L) }
+                        }
+                    } else {
+                        autoLibraryRepository.tree().search(query)?.let { Triple(it.tracks, 0, 0L) }
+                    }
+                }.onFailure { Logger.e("PlaybackService", "Búsqueda por voz fallida", it) }.getOrNull()
+                mainHandler.post {
+                    if (!::exoPlayer.isInitialized) return@post
+                    if (result == null || result.first.isEmpty()) {
+                        Logger.w("PlaybackService", "Búsqueda por voz sin resultados")
+                        satisfyForegroundStartContract()
+                    } else {
+                        playTracks(result.first, result.second, result.third)
+                    }
+                }
+            }
+        } catch (e: RejectedExecutionException) {
+            Logger.w("PlaybackService", "Búsqueda por voz tras cerrar el servicio")
+        }
+    }
+
+    /** Carga pistas de la biblioteca y reproduce (hilo principal). Mismos MediaItem que Android Auto. */
+    private fun playTracks(tracks: List<DeviceTrack>, startIndex: Int, startPositionMs: Long) {
+        exoPlayer.shuffleModeEnabled = false
+        exoPlayer.setMediaItems(
+            tracks.map(AutoLibraryCallback::toPlayerItem),
+            startIndex.coerceIn(0, tracks.lastIndex),
+            startPositionMs.coerceAtLeast(0L),
+        )
+        exoPlayer.prepare()
+        exoPlayer.playWhenReady = true
+        exoPlayer.play()
+        promoteToForegroundIfAllowed()
+        pushState(force = true)
+        scheduleNotificationArtwork()
     }
 
     private fun skipToNextSafe() {
@@ -439,11 +582,33 @@ class PlaybackService : Service() {
         )
     }
 
+    /**
+     * Garantiza que el servicio esté "iniciado" y en primer plano mientras suena música.
+     * Con la UI esto ya ocurre en [loadQueue]; con Android Auto el servicio puede estar solo ligado
+     * (bind), y sin esto se pararía al desconectarse el controlador.
+     */
+    private fun ensureForegroundWhilePlaying() {
+        runCatching {
+            ContextCompat.startForegroundService(this, Intent(this, PlaybackService::class.java))
+        }.onFailure {
+            // P. ej. restricciones de arranque en segundo plano; se intenta el primer plano igualmente.
+            Logger.w("PlaybackService", "startForegroundService falló: ${it.message}")
+        }
+        promoteToForegroundIfAllowed()
+    }
+
+    /**
+     * Pasa a primer plano con la notificación propia. El permiso POST_NOTIFICATIONS solo afecta a
+     * que la notificación sea visible, no a poder ser foreground: se llama a `startForeground`
+     * siempre para no incumplir el contrato de `startForegroundService`
+     * (ForegroundServiceDidNotStartInTimeException).
+     */
     @SuppressLint("MissingPermission")
     private fun promoteToForegroundIfAllowed() {
-        if (!BeatMyBeatNotification.canPostNotifications(this)) return
         runCatching {
             startForeground(BeatMyBeatNotification.PLAYBACK_NOTIFICATION_ID, buildNotification())
+        }.onFailure {
+            Logger.w("PlaybackService", "startForeground falló: ${it.message}")
         }
     }
 
@@ -464,7 +629,7 @@ class PlaybackService : Service() {
 
         val piFlags = PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         fun pi(action: String, reqCode: Int): PendingIntent {
-            val i = Intent(this, PlaybackService::class.java).setAction(action)
+            val i = createActionIntent(this, action)
             return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
                 PendingIntent.getForegroundService(this, reqCode, i, piFlags)
             } else {
@@ -536,7 +701,11 @@ class PlaybackService : Service() {
         artworkExecutor.shutdownNow()
         recycleNotificationArtwork()
         recycleAppLogoBitmap()
+        // Orden: primero la sesión (deja de recibir controladores), luego el ejecutor (termina lo
+        // pendiente sin aceptar más) y el repositorio, y por último el player.
         mediaSession.release()
+        autoLibraryExecutor.shutdown()
+        autoLibraryRepository.release()
         exoPlayer.release()
         _state.value = PlaybackState()
         super.onDestroy()
@@ -550,6 +719,26 @@ class PlaybackService : Service() {
         const val ACTION_STOP           = "com.imontalvodev.beatmybeat.action.STOP"
         const val ACTION_TOGGLE_SHUFFLE = "com.imontalvodev.beatmybeat.action.TOGGLE_SHUFFLE"
         const val ACTION_CYCLE_REPEAT   = "com.imontalvodev.beatmybeat.action.CYCLE_REPEAT"
+
+        private val CUSTOM_ACTIONS = setOf(
+            ACTION_PLAY, ACTION_PAUSE, ACTION_NEXT, ACTION_PREV,
+            ACTION_STOP, ACTION_TOGGLE_SHUFFLE, ACTION_CYCLE_REPEAT,
+        )
+
+        private const val EXTRA_ACTION_TOKEN = "com.imontalvodev.beatmybeat.extra.ACTION_TOKEN"
+
+        /**
+         * Token aleatorio por proceso. El servicio está exportado (Android Auto), así que cualquier
+         * app podría enviar ACTION_STOP, etc.; solo se aceptan intents creados con
+         * [createActionIntent] (UI y PendingIntents de la notificación, dentro de este proceso).
+         */
+        private val actionToken: String = UUID.randomUUID().toString()
+
+        /** Único punto de creación de intents con acciones propias del servicio (lleva el token). */
+        internal fun createActionIntent(context: Context, action: String): Intent =
+            Intent(context, PlaybackService::class.java)
+                .setAction(action)
+                .putExtra(EXTRA_ACTION_TOKEN, actionToken)
 
         /** Rangos del ajuste de karaoke. Tono en semitonos: ±6 = ±media octava. */
         const val MIN_PLAYBACK_SPEED = 0.5f
