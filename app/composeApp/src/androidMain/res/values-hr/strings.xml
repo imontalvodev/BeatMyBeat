@@ -380,7 +380,8 @@
     <string name="analyze_clear_url_cd">Očisti poveznicu</string>
     <plurals name="analyze_active_downloads_cd">
         <item quantity="one">%d aktivno preuzimanje</item>
-        <item quantity="other">%d aktivna preuzimanja</item>
+        <item quantity="few">%d aktivna preuzimanja</item>
+        <item quantity="other">%d aktivnih preuzimanja</item>
     </plurals>
     <string name="player_playlist_change_photo">Promijeni fotografiju</string>
     <string name="player_playlist_remove_photo">Ukloni fotografiju</string>
