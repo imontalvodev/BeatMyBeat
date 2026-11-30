@@ -41,6 +41,9 @@
 # ----------------------------------------------------------------------------
 -keep class androidx.media3.** { *; }
 -dontwarn androidx.media3.**
+# Incluye media3-session (MediaLibraryService/MediaLibrarySession para Android Auto): el servicio
+# se instancia por el manifest y Media3 usa clases AIDL/Bundle por reflexión. El MediaBrowser legado
+# (androidx.media / android.support.v4.media) aporta sus propias reglas consumer.
 
 # ----------------------------------------------------------------------------
 # OkHttp / Okio

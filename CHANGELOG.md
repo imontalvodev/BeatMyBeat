@@ -6,6 +6,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Added
+- **Android Auto.** BeatMyBeat now shows up as a media app in the car. Four tabs with icons: **Recent** (last 50 added), **Favorites**, **Playlists** and **Library** (**Songs** A-Z with letter headers, **Albums** and **Artists**). Covers everywhere (songs, albums, artists, playlists, now playing, lock screen), a **Shuffle** entry at the top of every list, working in-car **search** (songs, albums, artists, playlists), a repeat button on the player, and a message with an "Open on phone" button when music access has not been granted. Pick a song to play its whole list from there, and resume your last queue. Voice search ("play X on BeatMyBeat") is supported too. See `app/docs/android-auto.md` to test it with the Desktop Head Unit.
+
+### Changed
+- The playback service is now a Media3 `MediaLibraryService` so other apps (Android Auto) can connect to it. The in-app player and the notification work as before.
+
 ## [1.4] — 2026-11-17
 
 ### Changed

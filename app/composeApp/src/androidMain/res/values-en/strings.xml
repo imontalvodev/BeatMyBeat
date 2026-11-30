@@ -383,4 +383,17 @@
     <string name="player_playlist_remove_photo">Remove photo</string>
     <string name="player_playlist_photo_error">Couldn\'t use that image.</string>
     <string name="player_playlist_reorder_cd">Reorder playlist</string>
+
+    <!-- Android Auto: categorías del árbol de navegación -->
+    <string name="auto_browse_songs">Songs</string>
+    <string name="auto_browse_favorites">Favorites</string>
+    <string name="auto_browse_playlists">Playlists</string>
+    <string name="auto_browse_recent">Recent</string>
+    <string name="auto_browse_library">Library</string>
+    <string name="auto_browse_albums">Albums</string>
+    <string name="auto_browse_artists">Artists</string>
+    <string name="auto_browse_shuffle">Shuffle</string>
+    <string name="auto_permission_message">Allow access to your music in BeatMyBeat to see your library here.</string>
+    <string name="auto_permission_action">Open on phone</string>
+    <string name="auto_action_repeat">Repeat</string>
 </resources>

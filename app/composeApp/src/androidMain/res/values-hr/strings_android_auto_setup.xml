@@ -1,0 +1,45 @@
+<resources>
+    <!-- Postavke > Android Auto: redak za ulaz i vodič za postavljanje -->
+    <string name="profile_android_auto">Android Auto</string>
+    <string name="profile_android_auto_hint">Kako koristiti BeatMyBeat u automobilu</string>
+
+    <string name="android_auto_setup_title">Android Auto</string>
+    <string name="android_auto_setup_subtitle">Vodič za postavljanje</string>
+    <string name="android_auto_setup_back">Natrag</string>
+    <string name="android_auto_setup_intro">BeatMyBeat radi s uslugom Android Auto. Ako ste ga instalirali izvan trgovine Google Play (npr. s GitHuba), Android Auto ga skriva dok u razvojnim postavkama ne uključite „Nepoznati izvori“.</string>
+    <string name="android_auto_setup_safety">Postavite to dok je automobil parkiran. Ne koristite mobitel tijekom vožnje.</string>
+
+    <string name="android_auto_setup_steps_title">Postavljanje korak po korak</string>
+    <string name="android_auto_setup_step_number">Korak %1$d</string>
+    <string name="android_auto_setup_step1_title">Otvorite postavke usluge Android Auto</string>
+    <string name="android_auto_setup_step1_body">U postavkama mobitela potražite „Android Auto“. Na Xiaomi/HyperOS: Postavke → Aplikacije → Upravljanje aplikacijama → Android Auto → Dodatne postavke u aplikaciji.</string>
+    <string name="android_auto_setup_open_button">Otvori Android Auto</string>
+    <string name="android_auto_setup_open_failed">Android Auto nije moguće otvoriti. Otvorite ga iz postavki mobitela.</string>
+    <string name="android_auto_setup_not_installed">Android Auto nije instaliran na ovom mobitelu. Instalirajte ga iz trgovine Google Play za nastavak.</string>
+    <string name="android_auto_setup_step2_title">Uključite razvojni način</string>
+    <string name="android_auto_setup_step2_body">Spustite se do „Verzija“ i dodirnite je oko 10 puta. Potvrdite prikazanu poruku.</string>
+    <string name="android_auto_setup_step3_title">Otvorite razvojne postavke</string>
+    <string name="android_auto_setup_step3_body">Dodirnite izbornik ⋮ (gore desno) i odaberite „Postavke za razvojne programere“.</string>
+    <string name="android_auto_setup_step4_title">Dopustite nepoznate izvore</string>
+    <string name="android_auto_setup_step4_body">Označite opciju „Nepoznati izvori“.</string>
+    <string name="android_auto_setup_step5_title">Provjerite izbornik aplikacija</string>
+    <string name="android_auto_setup_step5_body">U postavkama usluge Android Auto otvorite „Prilagodi izbornik aplikacija“ i provjerite je li BeatMyBeat uključen.</string>
+    <string name="android_auto_setup_step6_title">Povežite mobitel s automobilom</string>
+    <string name="android_auto_setup_step6_body">Povežite ga (ili ga odspojite i ponovno povežite). BeatMyBeat će se pojaviti u izborniku aplikacija u automobilu.</string>
+
+    <string name="android_auto_setup_features_title">Što možete raditi u automobilu</string>
+    <string name="android_auto_setup_feature_browse">Pregledavati nedavno slušano, favorite, popise za reprodukciju i biblioteku (pjesme, albume i izvođače).</string>
+    <string name="android_auto_setup_feature_search">Tražiti glazbu sa zaslona u automobilu.</string>
+    <string name="android_auto_setup_feature_voice">Zatražiti glasom: „Pusti [pjesma ili izvođač] na BeatMyBeat“.</string>
+    <string name="android_auto_setup_feature_resume">Nastaviti zadnji red za reprodukciju tamo gdje ste stali.</string>
+
+    <string name="android_auto_setup_trouble_title">Česti problemi</string>
+    <string name="android_auto_setup_trouble_hidden_title">Ne vidim BeatMyBeat u automobilu</string>
+    <string name="android_auto_setup_trouble_hidden_body">Ponovno provjerite korake 4 i 5 te ponovno povežite mobitel s automobilom.</string>
+    <string name="android_auto_setup_trouble_empty_title">Biblioteka je prazna</string>
+    <string name="android_auto_setup_trouble_empty_body">Otvorite BeatMyBeat na mobitelu i odobrite dozvolu za glazbu i audio kad se zatraži.</string>
+    <string name="android_auto_setup_trouble_silent_title">Nema zvuka</string>
+    <string name="android_auto_setup_trouble_silent_body">Provjerite je li izvor zvuka u automobilu Android Auto ili Bluetooth te provjerite glasnoću.</string>
+    <string name="android_auto_setup_trouble_play_title">Instalirano iz trgovine Google Play</string>
+    <string name="android_auto_setup_trouble_play_body">Ako BeatMyBeat jednom instalirate iz trgovine Google Play, koraci 2, 3 i 4 nisu potrebni.</string>
+</resources>

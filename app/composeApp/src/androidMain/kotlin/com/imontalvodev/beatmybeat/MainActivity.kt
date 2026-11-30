@@ -95,6 +95,7 @@ import com.imontalvodev.beatmybeat.ui.feature.analyze.AnalyzeScreen
 import com.imontalvodev.beatmybeat.ui.feature.player.GlobalMiniPlayer
 import com.imontalvodev.beatmybeat.ui.feature.player.PlayerScreen
 import com.imontalvodev.beatmybeat.ui.feature.player.rememberHasActivePlayback
+import com.imontalvodev.beatmybeat.ui.feature.profile.AndroidAutoSetupScreen
 import com.imontalvodev.beatmybeat.ui.feature.profile.ProfileScreen
 import com.imontalvodev.beatmybeat.ui.feature.update.ApkUpdateInstaller
 import com.imontalvodev.beatmybeat.ui.feature.update.ReleaseUpdatePrompt
@@ -314,7 +315,11 @@ class MainActivity : AppCompatActivity() {
                                     },
                                     onCustomizeBackground = { navController.navigate("theme-customizer/background") },
                                     onCustomizeText = { navController.navigate("theme-customizer/text") },
+                                    onOpenAndroidAuto = { navController.navigate("android-auto-setup") },
                                 )
+                            }
+                            composable("android-auto-setup") {
+                                AndroidAutoSetupScreen(onBack = { navController.popBackStack() })
                             }
                             composable("theme-customizer/background") {
                                 ThemeCustomizerScreen(
