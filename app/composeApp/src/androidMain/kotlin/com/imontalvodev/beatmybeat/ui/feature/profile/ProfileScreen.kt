@@ -26,6 +26,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.automirrored.outlined.OpenInNew
 import androidx.compose.material.icons.outlined.Code
+import androidx.compose.material.icons.outlined.DirectionsCar
 import androidx.compose.material.icons.outlined.Folder
 import androidx.compose.material.icons.outlined.FolderOpen
 import androidx.compose.material.icons.outlined.Gavel
@@ -112,6 +113,7 @@ fun ProfileScreen(
     onChangeLanguage: (languageTag: String) -> Unit = {},
     onCustomizeBackground: () -> Unit = {},
     onCustomizeText: () -> Unit = {},
+    onOpenAndroidAuto: () -> Unit = {},
     profiles: List<BeatMyBeatThemeProfile> = emptyList(),
     activeProfileId: String = "",
     onSelectProfile: (String) -> Unit = {},
@@ -209,6 +211,13 @@ fun ProfileScreen(
                 subtitle = currentLanguageName,
                 icon = Icons.Outlined.Language,
                 onClick = { showLanguageDialog = true },
+            )
+            SettingsDivider()
+            ProfileOption(
+                label = stringResource(R.string.profile_android_auto),
+                subtitle = stringResource(R.string.profile_android_auto_hint),
+                icon = Icons.Outlined.DirectionsCar,
+                onClick = onOpenAndroidAuto,
             )
             SettingsDivider()
             ProfileOption(

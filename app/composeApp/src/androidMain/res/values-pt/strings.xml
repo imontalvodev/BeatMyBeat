@@ -380,4 +380,17 @@
     <string name="player_playlist_remove_photo">Remover foto</string>
     <string name="player_playlist_photo_error">Não foi possível usar essa imagem.</string>
     <string name="player_playlist_reorder_cd">Reordenar playlist</string>
+
+    <!-- Android Auto: categorías del árbol de navegación -->
+    <string name="auto_browse_songs">Músicas</string>
+    <string name="auto_browse_favorites">Favoritos</string>
+    <string name="auto_browse_playlists">Playlists</string>
+    <string name="auto_browse_recent">Recentes</string>
+    <string name="auto_browse_library">Biblioteca</string>
+    <string name="auto_browse_albums">Álbuns</string>
+    <string name="auto_browse_artists">Artistas</string>
+    <string name="auto_browse_shuffle">Aleatório</string>
+    <string name="auto_permission_message">Permita o acesso à sua música no BeatMyBeat para ver a sua biblioteca aqui.</string>
+    <string name="auto_permission_action">Abrir no telemóvel</string>
+    <string name="auto_action_repeat">Repetir</string>
 </resources>

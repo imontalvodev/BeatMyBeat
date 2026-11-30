@@ -1,0 +1,45 @@
+<resources>
+    <!-- Settings > Android Auto: entry row and setup guide -->
+    <string name="profile_android_auto">Android Auto</string>
+    <string name="profile_android_auto_hint">How to use BeatMyBeat in your car</string>
+
+    <string name="android_auto_setup_title">Android Auto</string>
+    <string name="android_auto_setup_subtitle">Setup guide</string>
+    <string name="android_auto_setup_back">Back</string>
+    <string name="android_auto_setup_intro">BeatMyBeat works with Android Auto. If you installed it from outside Google Play (for example, from GitHub), Android Auto hides it until you enable \"Unknown sources\" in its developer settings.</string>
+    <string name="android_auto_setup_safety">Set this up while the car is parked. Do not handle your phone while driving.</string>
+
+    <string name="android_auto_setup_steps_title">Step-by-step setup</string>
+    <string name="android_auto_setup_step_number">Step %1$d</string>
+    <string name="android_auto_setup_step1_title">Open the Android Auto settings</string>
+    <string name="android_auto_setup_step1_body">In your phone settings, search for \"Android Auto\". On Xiaomi/HyperOS: Settings → Apps → Manage apps → Android Auto → Additional settings in the app.</string>
+    <string name="android_auto_setup_open_button">Open Android Auto</string>
+    <string name="android_auto_setup_open_failed">Could not open Android Auto. Open it from your phone settings.</string>
+    <string name="android_auto_setup_not_installed">Android Auto is not installed on this phone. Install it from Google Play to continue.</string>
+    <string name="android_auto_setup_step2_title">Turn on developer mode</string>
+    <string name="android_auto_setup_step2_body">Scroll down to \"Version\" and tap it about 10 times. Accept the prompt that appears.</string>
+    <string name="android_auto_setup_step3_title">Open the developer settings</string>
+    <string name="android_auto_setup_step3_body">Tap the ⋮ menu (top right) and choose \"Developer settings\".</string>
+    <string name="android_auto_setup_step4_title">Allow unknown sources</string>
+    <string name="android_auto_setup_step4_body">Check the \"Unknown sources\" option.</string>
+    <string name="android_auto_setup_step5_title">Check the app menu</string>
+    <string name="android_auto_setup_step5_body">In the Android Auto settings, open \"Customize launcher\" and make sure BeatMyBeat is enabled.</string>
+    <string name="android_auto_setup_step6_title">Connect your phone to the car</string>
+    <string name="android_auto_setup_step6_body">Connect it (or disconnect and reconnect). BeatMyBeat will appear in the car\'s app menu.</string>
+
+    <string name="android_auto_setup_features_title">What you can do in the car</string>
+    <string name="android_auto_setup_feature_browse">Browse Recents, Favorites, Playlists and Library (Songs, Albums and Artists).</string>
+    <string name="android_auto_setup_feature_search">Search for music from the car screen.</string>
+    <string name="android_auto_setup_feature_voice">Ask by voice: \"Play [song or artist] on BeatMyBeat\".</string>
+    <string name="android_auto_setup_feature_resume">Resume your last queue where you left off.</string>
+
+    <string name="android_auto_setup_trouble_title">Common problems</string>
+    <string name="android_auto_setup_trouble_hidden_title">I can\'t see BeatMyBeat in the car</string>
+    <string name="android_auto_setup_trouble_hidden_body">Re-check steps 4 and 5 and reconnect your phone to the car.</string>
+    <string name="android_auto_setup_trouble_empty_title">The library is empty</string>
+    <string name="android_auto_setup_trouble_empty_body">Open BeatMyBeat on your phone and grant the music and audio permission when asked.</string>
+    <string name="android_auto_setup_trouble_silent_title">No sound</string>
+    <string name="android_auto_setup_trouble_silent_body">Check that the car\'s audio source is Android Auto or Bluetooth, and check the volume.</string>
+    <string name="android_auto_setup_trouble_play_title">Installed from Google Play</string>
+    <string name="android_auto_setup_trouble_play_body">If you ever install BeatMyBeat from Google Play, steps 2, 3 and 4 are not needed.</string>
+</resources>
