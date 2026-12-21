@@ -2,6 +2,11 @@ rootProject.name = "BeatMyBeat"
 enableFeaturePreview("TYPESAFE_PROJECT_ACCESSORS")
 
 pluginManagement {
+    // R8 de AGP 8.13 no lee metadata de Kotlin 2.4+.
+    buildscript {
+        repositories { google() }
+        dependencies { classpath("com.android.tools:r8:9.6.3") }
+    }
     repositories {
         google {
             mavenContent {

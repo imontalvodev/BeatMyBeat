@@ -1,4 +1,4 @@
-@file:OptIn(UnstableApi::class)
+@file:AndroidOptIn(markerClass = [UnstableApi::class])
 
 package com.imontalvodev.beatmybeat.service
 
@@ -40,7 +40,6 @@ import java.security.MessageDigest
 import java.util.UUID
 import java.util.concurrent.Executors
 import java.util.concurrent.RejectedExecutionException
-import kotlin.OptIn
 import androidx.annotation.OptIn as AndroidOptIn
 import androidx.core.app.NotificationCompat
 import androidx.core.content.ContextCompat
