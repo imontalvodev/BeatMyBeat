@@ -37,6 +37,7 @@ import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -254,6 +255,7 @@ internal fun PlaylistDetailHeader(
                 .clickable(onClickLabel = changePhoto, role = Role.Button) {
                     actions.playlists.openPhotoPicker(playlist.id)
                 }
+                .semantics { contentDescription = changePhoto }
                 .height(side),
         ) {
             Box(Modifier.width(10.dp).fillMaxHeight().background(tapeColor(playlist.id)))

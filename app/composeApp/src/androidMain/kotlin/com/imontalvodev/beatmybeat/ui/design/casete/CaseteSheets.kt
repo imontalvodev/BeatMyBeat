@@ -75,6 +75,8 @@ internal fun CaseteFullScreen(
                 window.addFlags(android.view.WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN)
             }
             // El tema de diálogo pinta las barras de negro; deben verse los colores de la pantalla.
+            // Sin esta marca el sistema ignora los colores y deja la barra de estado en negro.
+            window.addFlags(android.view.WindowManager.LayoutParams.FLAG_DRAWS_SYSTEM_BAR_BACKGROUNDS)
             @Suppress("DEPRECATION")
             run {
                 window.statusBarColor = android.graphics.Color.TRANSPARENT
