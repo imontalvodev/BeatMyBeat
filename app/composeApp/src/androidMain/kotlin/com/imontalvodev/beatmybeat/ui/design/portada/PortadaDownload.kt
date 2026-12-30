@@ -1,8 +1,6 @@
 package com.imontalvodev.beatmybeat.ui.design.portada
 
 import android.content.res.Configuration
-import android.view.WindowManager
-import androidx.activity.compose.LocalActivity
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -27,7 +25,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -129,7 +126,6 @@ private fun PortadaDlKeyboardBox(modifier: Modifier, content: @Composable () -> 
     val density = LocalDensity.current
     val ime = WindowInsets.ime.getBottom(density)
     var spaceBelow by remember { mutableStateOf(0) }
-    PortadaDlResizeWithKeyboard()
     Box(
         modifier = modifier
             .fillMaxSize()
@@ -143,18 +139,6 @@ private fun PortadaDlKeyboardBox(modifier: Modifier, content: @Composable () -> 
         Box(Modifier.fillMaxSize().padding(bottom = with(density) { (ime - spaceBelow).coerceAtLeast(0).toDp() })) {
             content()
         }
-    }
-}
-
-/** Sin esto Android desplaza la ventana entera y los resultados se salen por arriba. */
-@Composable
-private fun PortadaDlResizeWithKeyboard() {
-    val window = LocalActivity.current?.window ?: return
-    DisposableEffect(window) {
-        val previous = window.attributes.softInputMode
-        @Suppress("DEPRECATION")
-        window.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE)
-        onDispose { window.setSoftInputMode(previous) }
     }
 }
 
