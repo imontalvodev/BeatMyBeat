@@ -36,6 +36,7 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.imontalvodev.beatmybeat.R
+import com.imontalvodev.beatmybeat.ui.design.occurrenceKeys
 import com.imontalvodev.beatmybeat.ui.feature.player.PlayerActions
 import com.imontalvodev.beatmybeat.ui.feature.player.PlayerUiState
 import sh.calvin.reorderable.ReorderableItem
@@ -51,14 +52,8 @@ internal fun PortadaQueue(state: PlayerUiState, actions: PlayerActions) {
     val haptics = LocalHapticFeedback.current
     val listState = rememberLazyListState()
     // La misma canción puede estar dos veces: la clave añade el número de aparición.
-    val keys = remember(upNext.map { it.uri }) {
-        val seen = HashMap<String, Int>()
-        upNext.map { track ->
-            val n = seen.getOrDefault(track.uri, 0)
-            seen[track.uri] = n + 1
-            "${track.uri}#$n"
-        }
-    }
+    val uris = upNext.map { it.uri }
+    val keys = remember(uris) { occurrenceKeys(uris) }
     val currentKeys by rememberUpdatedState(keys)
     val reorderState = rememberReorderableLazyListState(listState) { from, to ->
         val fromIndex = currentKeys.indexOf(from.key)

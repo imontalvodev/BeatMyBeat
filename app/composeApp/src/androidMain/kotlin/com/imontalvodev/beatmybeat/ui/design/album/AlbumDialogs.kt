@@ -8,7 +8,6 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextField
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
 import com.imontalvodev.beatmybeat.R
@@ -35,20 +34,6 @@ internal fun AlbumLibraryDialogs(state: PlayerUiState, actions: PlayerActions) {
                     stringResource(R.string.player_delete_confirm_message_plural, tracks.size)
                 },
             )
-        }
-    }
-
-    dialogs.duplicates?.let { duplicates ->
-        val count = duplicates.tracksByPlaylist.values.flatten().distinct().size
-        AlbumDialog(
-            title = stringResource(R.string.player_duplicates_title),
-            onDismiss = actions.dialogs.dismissDuplicates,
-            confirmText = stringResource(R.string.player_duplicate_action),
-            onConfirm = actions.dialogs.addDuplicates,
-            dismissText = stringResource(R.string.player_skip_duplicates),
-            onDismissButton = actions.dialogs.skipDuplicates,
-        ) {
-            AlbumDialogText(pluralStringResource(R.plurals.player_duplicates_message, count, count))
         }
     }
 

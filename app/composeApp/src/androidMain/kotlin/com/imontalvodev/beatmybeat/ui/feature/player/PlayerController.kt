@@ -8,7 +8,9 @@ import android.os.Build
 import android.Manifest
 import android.content.pm.PackageManager
 import android.content.Intent
+import android.provider.Settings
 import android.widget.Toast
+import androidx.activity.compose.LocalActivity
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.activity.compose.BackHandler
@@ -28,8 +30,10 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.DisposableEffect
+import androidx.core.app.ActivityCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
@@ -116,14 +120,32 @@ internal fun rememberPlayerController(
             ContextCompat.checkSelfPermission(context, it) != PackageManager.PERMISSION_GRANTED
         }.toTypedArray()
     }
+    val activity = LocalActivity.current
+    fun canExplainAudioPermission(): Boolean =
+        activity?.let { ActivityCompat.shouldShowRequestPermissionRationale(it, audioPermission) } == true
+    // Solo cuando lo pide el botón: si podía volver a preguntar antes de lanzarlo.
+    var askedFromButton by rememberSaveable { mutableStateOf(false) }
+    var couldExplainBefore by rememberSaveable { mutableStateOf(false) }
     val permissionLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.RequestMultiplePermissions(),
         onResult = { results ->
+            val fromButton = askedFromButton
+            askedFromButton = false
             val granted = results[audioPermission]
                 ?: (ContextCompat.checkSelfPermission(context, audioPermission) == PackageManager.PERMISSION_GRANTED)
             hasAudioPermission = granted
             if (granted) {
                 viewModel.syncLibrary(auto = true)
+            } else if (fromButton && !couldExplainBefore && !canExplainAudioPermission()) {
+                // Denegado para siempre: Android ya no muestra el diálogo. Solo queda Ajustes.
+                runCatching {
+                    context.startActivity(
+                        Intent(
+                            Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                            Uri.fromParts("package", context.packageName, null),
+                        ).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+                    )
+                }
             } else {
                 showToast(
                     resources.getString(R.string.player_audio_permission_denied_snack),
@@ -133,6 +155,22 @@ internal fun rememberPlayerController(
             }
         },
     )
+
+    fun requestAudioPermission() {
+        askedFromButton = true
+        couldExplainBefore = canExplainAudioPermission()
+        permissionLauncher.launch(arrayOf(audioPermission))
+    }
+    // Concedido desde Ajustes: al volver nadie avisa, hay que mirarlo.
+    LifecycleResumeEffect(audioPermission) {
+        if (!hasAudioPermission &&
+            ContextCompat.checkSelfPermission(context, audioPermission) == PackageManager.PERMISSION_GRANTED
+        ) {
+            hasAudioPermission = true
+            viewModel.syncLibrary(auto = true)
+        }
+        onPauseOrDispose {}
+    }
 
     val queue = remember { mutableStateListOf<DeviceTrack>() }
 
@@ -195,11 +233,12 @@ internal fun rememberPlayerController(
     val isPlaying by remember { derivedStateOf { playbackStateState.value.isPlaying } }
     val playbackDurationMs by remember { derivedStateOf { playbackStateState.value.durationMs } }
     val playbackMediaId by remember { derivedStateOf { playbackStateState.value.currentMediaId } }
+    val playbackTransitions by remember { derivedStateOf { playbackStateState.value.transitions } }
 
     // Errores de reproducción/cola del servicio: evento consumible (id único) para no repetir
     // el mismo toast en recomposiciones sucesivas.
     val playbackError by PlaybackService.playbackError.collectAsState()
-    var lastShownErrorId by remember { mutableStateOf<Long?>(null) }
+    var lastShownErrorId by rememberSaveable { mutableStateOf<Long?>(null) }
     LaunchedEffect(playbackError) {
         val error = playbackError ?: return@LaunchedEffect
         if (!shouldShowPlaybackError(error.id, lastShownErrorId)) return@LaunchedEffect
@@ -227,7 +266,7 @@ internal fun rememberPlayerController(
 
     var currentArtwork by remember { mutableStateOf<Bitmap?>(null) }
 
-    var query by remember { mutableStateOf("") }
+    var query by rememberSaveable { mutableStateOf("") }
     var selectedSection by remember {
         mutableStateOf(
             when (viewModel.loadSection()) {
@@ -281,7 +320,7 @@ internal fun rememberPlayerController(
             return
         }
         sessionOrderUris = state.orderUris
-        sessionOrderIndex = state.currentIndex.coerceIn(0, state.orderUris.lastIndex)
+        sessionOrderIndex = state.currentIndex.coerceIn(-1, state.orderUris.lastIndex)
     }
 
     /** Refleja en la lista de sesión el orden actual de `queue` (tras reordenar o quitar). */
@@ -329,8 +368,9 @@ internal fun rememberPlayerController(
     }
 
     /** Borrado a la espera de que el usuario lo apruebe en el diálogo del sistema. */
-    var pendingDeleteTracks by remember { mutableStateOf<List<DeviceTrack>>(emptyList()) }
-    var retryDeleteTracks by remember { mutableStateOf<List<DeviceTrack>>(emptyList()) }
+    // URIs guardadas: la actividad puede recrearse con el diálogo de permiso del sistema abierto.
+    var pendingDeleteUris by rememberSaveable { mutableStateOf<Set<String>>(emptySet()) }
+    var retryDeleteUris by rememberSaveable { mutableStateOf<Set<String>>(emptySet()) }
     var approvedRetryTracks by remember { mutableStateOf<List<DeviceTrack>>(emptyList()) }
     var deleteConfirmTracks by remember { mutableStateOf<List<DeviceTrack>?>(null) }
 
@@ -376,11 +416,11 @@ internal fun rememberPlayerController(
         }
     }
 
-    var selectedPlaylistId by remember { mutableStateOf<Long?>(null) }
-    var playlistDetailOpen by remember { mutableStateOf(false) }
-    var isSelectionModeActive by remember { mutableStateOf(false) }
+    var selectedPlaylistId by rememberSaveable { mutableStateOf<Long?>(null) }
+    var playlistDetailOpen by rememberSaveable { mutableStateOf(false) }
+    var isSelectionModeActive by rememberSaveable { mutableStateOf(false) }
     /** URI (única por fichero); evita seleccionar dos filas con el mismo MediaStore id. */
-    var selectedTrackUris by remember { mutableStateOf<Set<String>>(emptySet()) }
+    var selectedTrackUris by rememberSaveable { mutableStateOf<Set<String>>(emptySet()) }
     val selectionMode = isSelectionModeActive
     var sortOption by remember {
         mutableStateOf(
@@ -425,8 +465,12 @@ internal fun rememberPlayerController(
         }
     }
 
-    LaunchedEffect(selectedSection, query, selectedPlaylistId) {
-        clearTrackSelection()
+    // Guardado: al girar, el efecto vuelve a lanzarse sin que el usuario haya cambiado de lista.
+    val selectionScope = "$selectedSection|$selectedPlaylistId|$query"
+    var lastSelectionScope by rememberSaveable { mutableStateOf(selectionScope) }
+    LaunchedEffect(selectionScope) {
+        if (lastSelectionScope != selectionScope) clearTrackSelection()
+        lastSelectionScope = selectionScope
     }
 
     LaunchedEffect(selectedSection) {
@@ -499,9 +543,8 @@ internal fun rememberPlayerController(
     var addToPlaylistSearchQuery by remember { mutableStateOf("") }
     var creatingNewPlaylistInline by remember { mutableStateOf(false) }
 
-    var duplicateDialog by remember { mutableStateOf<DuplicateConfirmState?>(null) }
 
-    var playlistDeleteDialogId by remember { mutableStateOf<Long?>(null) }
+    var playlistDeleteDialogId by rememberSaveable { mutableStateOf<Long?>(null) }
     // Foto personalizada de playlist: el selector del sistema no pide permisos (Android 13+ lo da
     // el propio sistema; antes, un respaldo de Google Play services/GetContent).
     var coverTargetPlaylistId by rememberSaveable { mutableStateOf<Long?>(null) }
@@ -535,8 +578,8 @@ internal fun rememberPlayerController(
         photoPickerPlaylistId = null
     }
 
-    var playlistRenameDialogId by remember { mutableStateOf<Long?>(null) }
-    var playlistRenameNewName by remember { mutableStateOf("") }
+    var playlistRenameDialogId by rememberSaveable { mutableStateOf<Long?>(null) }
+    var playlistRenameNewName by rememberSaveable { mutableStateOf("") }
 
     LaunchedEffect(Unit) {
         val granted = ContextCompat.checkSelfPermission(context, audioPermission) == PackageManager.PERMISSION_GRANTED
@@ -562,7 +605,7 @@ internal fun rememberPlayerController(
                 progress = progress,
             ),
             actions = emptyLibraryActions(
-                requestAudioPermission = { permissionLauncher.launch(arrayOf(audioPermission)) },
+                requestAudioPermission = ::requestAudioPermission,
                 openDownloader = onNavigateToDownloader,
             ),
         )
@@ -827,13 +870,18 @@ internal fun rememberPlayerController(
         visibleTracks.distinctBy { it.uri }
     }
 
+    /** Posición de [track] en [shuffleOrder], que puede tenerlo repetido; -1 si no está. */
+    fun shufflePositionOf(track: DeviceTrack): Int =
+        advanceSessionToTrack(SessionQueueState(shuffleOrder.map { it.uri }, shuffleIndex), track.uri)
+            ?.currentIndex ?: -1
+
     fun playbackQueueTotalCount(): Int {
         if (shuffleOn && shuffleOrder.isNotEmpty()) {
             // Derivar la posición actual desde currentTrack para que el conteo sea siempre
             // reactivo: cuántas canciones quedan (incluyendo la actual) en el orden aleatorio.
             val ct = currentTrack
             val pos = if (ct != null) {
-                shuffleOrder.indexOfFirst { it.uri == ct.uri }.takeIf { it >= 0 } ?: shuffleIndex
+                shufflePositionOf(ct).takeIf { it >= 0 } ?: shuffleIndex
             } else shuffleIndex
             return (shuffleOrder.size - pos.coerceAtLeast(0)).coerceAtLeast(if (ct != null) 1 else 0)
         }
@@ -857,9 +905,12 @@ internal fun rememberPlayerController(
      * ExoPlayer y la UI reciban TODAS las canciones pendientes (no solo las posteriores
      * a una posición aleatoria en el orden barajado).
      */
-    fun rebuildShuffleOrderFromPool(playbackAnchor: DeviceTrack? = null) {
+    fun rebuildShuffleOrderFromPool(
+        playbackAnchor: DeviceTrack? = null,
+        pool: List<DeviceTrack> = playbackPoolTracks,
+    ) {
         if (!viewModel.shuffleEnabled.value) return
-        val base = playbackPoolTracks.toMutableList()
+        val base = pool.toMutableList()
         val anchor = playbackAnchor ?: currentTrack
         anchor?.let { a ->
             if (base.none { it.uri == a.uri }) base.add(a)
@@ -1023,6 +1074,7 @@ internal fun rememberPlayerController(
         }
         sessionOrderUris = emptyList()
         sessionOrderIndex = 0
+        playNextUris = emptyList()
         syncQueueToService(persist = false)
         persistPlaybackSnapshot()
     }
@@ -1040,13 +1092,14 @@ internal fun rememberPlayerController(
         val observer = LifecycleEventObserver { _, event ->
             if (event == Lifecycle.Event.ON_PAUSE) {
                 persistOnPause()
-                clearTrackSelection()
+                // Al girar también se pausa, y ahí la selección se conserva.
+                if (activity?.isChangingConfigurations != true) clearTrackSelection()
             }
         }
         lifecycleOwner.lifecycle.addObserver(observer)
         onDispose {
             lifecycleOwner.lifecycle.removeObserver(observer)
-            clearTrackSelection()
+            if (activity?.isChangingConfigurations != true) clearTrackSelection()
         }
     }
 
@@ -1159,15 +1212,39 @@ internal fun rememberPlayerController(
         val next = !viewModel.shuffleEnabled.value
         viewModel.setShuffleEnabled(next)
         viewModel.clearPlaybackQueueSnapshot()
+        val shuffled = shuffleOrder
+        val byUri = deviceTracks.associateBy { it.uri }
+        val playing = resolvePendingTracks(sessionOrderUris, byUri)
+            .ifEmpty { listOfNotNull(currentTrack) + queue }
+            .distinctBy { it.uri }
         sessionOrderUris = emptyList()
         sessionOrderIndex = 0
+        playNextUris = emptyList()
         if (next) {
-            rebuildShuffleOrderFromPool()
+            // Se mezcla lo que suena, no lo que se ve: con Favoritos o una búsqueda abiertos la cola
+            // se quedaba solo con esas canciones.
+            if (playing.size > 1) rebuildShuffleOrderFromPool(pool = playing) else rebuildShuffleOrderFromPool()
             syncQueueToService()
         } else {
             shuffleOrder = emptyList()
             shuffleIndex = -1
             queue.clear()
+            // Sigue en el orden normal desde la canción actual, con las mismas canciones.
+            // Sin la búsqueda: filtra lo que se ve, no lo que suena.
+            fun ordered(section: PlayerSection) = buildVisibleTracksForSection(
+                deviceTracks, favoriteIds, playlists, selectedPlaylistId, "", section, sortOption,
+            )
+            val natural = naturalOrderAfterShuffle(
+                shuffled,
+                section = ordered(selectedSection),
+                library = ordered(PlayerSection.Songs),
+            )
+            val position = natural.indexOfFirst { it.uri == currentTrack?.uri }
+            if (position >= 0) {
+                sessionOrderUris = natural.map { it.uri }
+                sessionOrderIndex = position
+                queue.addAll(natural.drop(position + 1))
+            }
             syncQueueToService()
         }
     }
@@ -1203,6 +1280,7 @@ internal fun rememberPlayerController(
             queue.clear()
             sessionOrderUris = emptyList()
             sessionOrderIndex = 0
+            playNextUris = emptyList()
             if (shuffleOn) rebuildShuffleOrderFromPool()
             else syncQueueToService()
         }
@@ -1210,11 +1288,18 @@ internal fun rememberPlayerController(
     }
 
     // Sincronizar UI con ExoPlayer (notificación / lock screen): misma estructura shuffle o consumo de cola.
-    LaunchedEffect(playbackMediaId, deviceTracks) {
+    var seenTransitions by remember { mutableStateOf(playbackTransitions) }
+    LaunchedEffect(playbackMediaId, playbackTransitions, deviceTracks) {
         val track = resolveTrackFromPlaybackMediaId(playbackMediaId, deviceTracks) ?: return@LaunchedEffect
-        if (currentTrack?.uri != track.uri) {
+        val advancedInPlayer = playbackTransitions > seenTransitions
+        seenTransitions = playbackTransitions
+        // La misma canción dos veces seguidas: ha empezado la segunda copia.
+        val nextCopy = currentTrack?.uri == track.uri && advancedInPlayer &&
+            queue.firstOrNull()?.uri == track.uri
+        val changed = currentTrack?.uri != track.uri || nextCopy
+        if (changed) {
             if (shuffleOn && shuffleOrder.isNotEmpty()) {
-                val idx = shuffleOrder.indexOfFirst { it.uri == track.uri }
+                val idx = if (nextCopy) shuffleIndex + 1 else shufflePositionOf(track)
                 if (idx >= 0) {
                     shuffleIndex = idx
                     refreshShuffleQueueMirror()
@@ -1223,7 +1308,12 @@ internal fun rememberPlayerController(
             } else {
                 val sessionState = currentSessionQueueState()
                 if (sessionState != null) {
-                    val advanced = advanceSessionToTrack(sessionState, track.uri)
+                    val from = if (nextCopy) {
+                        sessionState.copy(currentIndex = sessionState.currentIndex + 1)
+                    } else {
+                        sessionState
+                    }
+                    val advanced = advanceSessionToTrack(from, track.uri)
                     if (advanced != null) {
                         applySessionQueueState(advanced)
                         rebuildPendingQueueFromSession()
@@ -1236,6 +1326,7 @@ internal fun rememberPlayerController(
         currentTrack = track
         currentIndex = deviceTracks.indexOfFirst { it.uri == track.uri }.takeIf { it >= 0 }
             ?: deviceTracks.indexOfFirst { it.id == track.id }
+        playNextUris = remainingPlayNext(queue.map { it.uri }, playNextUris, track.uri.takeIf { changed })
     }
 
     fun playTrack(track: DeviceTrack, clearQueue: Boolean = false) {
@@ -1323,6 +1414,8 @@ internal fun rememberPlayerController(
     fun startPlaybackFromCollection(startTrack: DeviceTrack) {
         val pool = playbackPoolTracks
         if (pool.isEmpty()) return
+        // Cola nueva: lo añadido "a continuación" pertenecía a la anterior.
+        playNextUris = emptyList()
         if (shuffleOn) {
             // Colocamos startTrack en la posición 0 para garantizar que ExoPlayer
             // recibe TODAS las canciones del pool (no solo las posteriores al índice).
@@ -1378,16 +1471,13 @@ internal fun rememberPlayerController(
             rebuildPendingQueueFromSession()
         }
         if (shuffleOn) {
-            val curUri = currentTrack?.uri
-            val wasCurrent = curUri == track.uri
+            val remaining = removeTrackFromSession(
+                SessionQueueState(shuffleOrder.map { it.uri }, shuffleIndex),
+                track.uri,
+            )
             shuffleOrder = shuffleOrder.filter { it.uri != track.uri }
-            if (shuffleOrder.isEmpty() || wasCurrent) {
-                shuffleIndex = -1
-                queue.clear()
-            } else if (curUri != null) {
-                shuffleIndex = shuffleOrder.indexOfFirst { it.uri == curUri }.takeIf { it >= 0 } ?: 0
-                refreshShuffleQueueMirror()
-            }
+            shuffleIndex = remaining.currentIndex
+            refreshShuffleQueueMirror()
         }
         syncQueueToService()
         if (currentTrack?.uri == track.uri) {
@@ -1396,13 +1486,20 @@ internal fun rememberPlayerController(
             lyricsState = LyricsUiState.Empty(
                 resources.getString(R.string.player_lyrics_select_song),
             )
-            context.sendPlaybackForegroundAction(PlaybackService.ACTION_STOP)
         }
     }
 
     fun finishDeletion(tracks: List<DeviceTrack>) {
         if (tracks.isEmpty()) return
+        val playingUri = currentTrack?.uri ?: playbackStateState.value.currentMediaId
+        val currentDeleted = tracks.any { it.uri == playingUri }
         tracks.forEach { forgetDeletedTrack(it) }
+        if (currentDeleted) {
+            // Con todas ya quitadas de la cola: lo siguiente es una canción que sigue existiendo.
+            context.sendPlaybackForegroundAction(
+                if (queue.isNotEmpty()) PlaybackService.ACTION_NEXT else PlaybackService.ACTION_STOP,
+            )
+        }
         viewModel.syncLibrary(auto = true)
         showToast(
             if (tracks.size == 1) songDeletedText
@@ -1413,10 +1510,10 @@ internal fun rememberPlayerController(
     val deletionApprovalLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.StartIntentSenderForResult(),
         onResult = { result ->
-            val tracks = pendingDeleteTracks
-            pendingDeleteTracks = emptyList()
-            val retry = retryDeleteTracks
-            retryDeleteTracks = emptyList()
+            val tracks = deviceTracks.filter { it.uri in pendingDeleteUris }
+            pendingDeleteUris = emptySet()
+            val retry = deviceTracks.filter { it.uri in retryDeleteUris }
+            retryDeleteUris = emptySet()
             if (result.resultCode == Activity.RESULT_OK) {
                 finishDeletion(tracks)
                 approvedRetryTracks = retry
@@ -1499,8 +1596,8 @@ internal fun rememberPlayerController(
                     return
                 }
             }
-            pendingDeleteTracks = covered
-            retryDeleteTracks = if (covered.isEmpty()) needApproval else emptyList()
+            pendingDeleteUris = covered.mapTo(HashSet()) { it.uri }
+            retryDeleteUris = if (covered.isEmpty()) needApproval.mapTo(HashSet()) { it.uri } else emptySet()
             deletionApprovalLauncher.launch(IntentSenderRequest.Builder(sender).build())
         } catch (_: Exception) {
             showToast(resources.getString(R.string.player_delete_permission_error))
@@ -1609,7 +1706,6 @@ internal fun rememberPlayerController(
         addToPlaylistTracks = emptyList()
         addToPlaylistSearchQuery = ""
         creatingNewPlaylistInline = false
-        duplicateDialog = null
     }
 
     fun confirmAddToPlaylist() {
@@ -1653,28 +1749,27 @@ internal fun rememberPlayerController(
         }
         val targetPlaylistIds = (chosenIds + listOfNotNull(createdPlaylistId)).distinct()
 
-        val duplicates = linkedMapOf<Long, MutableList<Long>>()
+        var anySkipped = false
         var anyAdded = false
 
         targetPlaylistIds.forEach { playlistId ->
             tracksToAdd.forEach { track ->
-                when (viewModel.addToPlaylist(track, playlistId, allowDuplicate = false)) {
-                    is PlayerViewModel.AddToPlaylistResult.Added -> anyAdded = true
-                    is PlayerViewModel.AddToPlaylistResult.AlreadyExists ->
-                        duplicates.getOrPut(playlistId) { mutableListOf() }.add(track.id)
+                when (viewModel.addToPlaylist(track, playlistId)) {
+                    PlayerViewModel.AddToPlaylistResult.Added -> anyAdded = true
+                    PlayerViewModel.AddToPlaylistResult.AlreadyExists -> anySkipped = true
                 }
             }
         }
 
         selectedPlaylistId = createdPlaylistId ?: targetPlaylistIds.lastOrNull() ?: selectedPlaylistId
         addToPlaylistDialogOpen = false
+        creatingNewPlaylistInline = false
         addToPlaylistTracks = emptyList()
         addToPlaylistSelectedIds = emptySet()
 
-        if (duplicates.isNotEmpty()) {
-            duplicateDialog = DuplicateConfirmState(
-                tracksByPlaylist = duplicates.mapValues { it.value.distinct() },
-            )
+        if (anySkipped) {
+            showToast(resources.getString(R.string.player_skip_duplicates_snack))
+            clearTrackSelection()
         } else if (anyAdded) {
             showToast(
                 when {
@@ -1762,7 +1857,7 @@ internal fun rememberPlayerController(
         }
     }
 
-    var sleepSheetOpen by remember { mutableStateOf(false) }
+    var sleepSheetOpen by rememberSaveable { mutableStateOf(false) }
 
     // displayQueue: en shuffle muestra el resto del orden aleatorio derivado de la
     // posición real de currentTrack (más reactivo que shuffleIndex). El reordenado
@@ -1773,7 +1868,7 @@ internal fun rememberPlayerController(
     } else if (shuffleOn && shuffleOrder.isNotEmpty()) {
         val ct = currentTrack
         val pos = if (ct != null) {
-            shuffleOrder.indexOfFirst { it.uri == ct.uri }
+            shufflePositionOf(ct)
                 .takeIf { it >= 0 } ?: shuffleIndex
         } else shuffleIndex
         shuffleOrder.drop((pos + 1).coerceAtLeast(0))
@@ -1853,7 +1948,6 @@ internal fun rememberPlayerController(
         ),
         dialogs = LibraryDialogsState(
             deleteTracks = deleteConfirmTracks,
-            duplicates = duplicateDialog,
             deletePlaylistId = playlistDeleteDialogId,
             renamePlaylistId = playlistRenameDialogId,
             renameText = playlistRenameNewName,
@@ -1868,7 +1962,7 @@ internal fun rememberPlayerController(
 
     val actions = PlayerActions(
         library = LibraryActions(
-            requestAudioPermission = { permissionLauncher.launch(arrayOf(audioPermission)) },
+            requestAudioPermission = ::requestAudioPermission,
             openDownloader = onNavigateToDownloader,
             setQuery = { query = it },
             selectSection = { selectedSection = it },
@@ -2017,28 +2111,6 @@ internal fun rememberPlayerController(
                 clearTrackSelection()
             },
             dismissDeleteTracks = { deleteConfirmTracks = null },
-            addDuplicates = add@{
-                val d = duplicateDialog ?: return@add
-                d.tracksByPlaylist.forEach { (playlistId, trackIds) ->
-                    trackIds.forEach { tid ->
-                        val track = deviceTracks.firstOrNull { it.id == tid } ?: return@forEach
-                        viewModel.addToPlaylist(
-                            track = track,
-                            playlistId = playlistId,
-                            allowDuplicate = true,
-                        )
-                    }
-                }
-                showToast(resources.getString(R.string.player_duplicates_added))
-                duplicateDialog = null
-                clearTrackSelection()
-            },
-            skipDuplicates = {
-                duplicateDialog = null
-                showToast(resources.getString(R.string.player_skip_duplicates_snack))
-                clearTrackSelection()
-            },
-            dismissDuplicates = { duplicateDialog = null },
             confirmDeletePlaylist = confirm@{
                 val id = playlistDeleteDialogId ?: return@confirm
                 val ok = viewModel.deletePlaylist(id)

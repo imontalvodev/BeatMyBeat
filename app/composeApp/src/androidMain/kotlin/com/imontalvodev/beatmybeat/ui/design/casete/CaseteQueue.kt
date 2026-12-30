@@ -40,6 +40,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.imontalvodev.beatmybeat.R
 import com.imontalvodev.beatmybeat.ui.data.DeviceTrack
+import com.imontalvodev.beatmybeat.ui.design.occurrenceKeys
 import com.imontalvodev.beatmybeat.ui.feature.player.PlayerActions
 import com.imontalvodev.beatmybeat.ui.feature.player.PlayerUiState
 import com.imontalvodev.beatmybeat.ui.feature.player.formatMs
@@ -108,14 +109,7 @@ private fun QueueList(state: PlayerUiState, actions: PlayerActions) {
     val haptics = LocalHapticFeedback.current
     val listState = rememberLazyListState()
     // Claves estables aunque la misma canción esté dos veces: uri y número de aparición.
-    val keys = remember(upNext) {
-        val seen = HashMap<String, Int>()
-        upNext.map { track ->
-            val n = seen.getOrDefault(track.uri, 0)
-            seen[track.uri] = n + 1
-            "${track.uri}#$n"
-        }
-    }
+    val keys = remember(upNext) { occurrenceKeys(upNext.map { it.uri }) }
     val currentKeys by rememberUpdatedState(keys)
     val reorder = rememberReorderableLazyListState(listState) { from, to ->
         val fromIndex = currentKeys.indexOf(from.key)

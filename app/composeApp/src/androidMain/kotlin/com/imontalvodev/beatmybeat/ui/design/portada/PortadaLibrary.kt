@@ -19,7 +19,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsTopHeight
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
@@ -39,6 +39,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import com.imontalvodev.beatmybeat.ui.data.DeviceTrack
+import com.imontalvodev.beatmybeat.ui.design.occurrenceKeys
 import com.imontalvodev.beatmybeat.ui.feature.player.PlayerActions
 import com.imontalvodev.beatmybeat.ui.feature.player.PlayerSection
 import com.imontalvodev.beatmybeat.ui.feature.player.PlayerUiState
@@ -152,6 +153,7 @@ private fun PortadaBibSongList(
     val library = state.library
     val section = library.section
     val tracks = library.visibleTracks
+    val trackKeys = remember(tracks) { occurrenceKeys(tracks.map { it.uri }) }
     val selecting = state.selection.active
     val playlist = if (section == PlayerSection.Playlist) {
         state.playlists.playlists.firstOrNull { it.id == state.playlists.selectedPlaylistId }
@@ -203,7 +205,7 @@ private fun PortadaBibSongList(
                     PortadaBibListEmpty(section, library.query)
                 }
             }
-            items(tracks, key = { it.uri }, contentType = { "song" }) { track ->
+            itemsIndexed(tracks, key = { i, _ -> trackKeys[i] }, contentType = { _, _ -> "song" }) { _, track ->
                 PortadaBibSongRow(
                     track = track,
                     isCurrent = state.nowPlaying.track?.id == track.id,

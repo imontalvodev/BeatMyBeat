@@ -43,7 +43,7 @@ private fun storedLongToColor(raw: Long): Color {
  * Antes también se exigía contraste del primario con negro: cualquier acento claro
  * fallaba al reiniciar y el perfil entero se sustituía por el tema por defecto.
  */
-private fun BeatMyBeatThemeProfile.hasMinimallyReadableColors(): Boolean {
+internal fun BeatMyBeatThemeProfile.hasMinimallyReadableColors(): Boolean {
     if (surface.alpha < 0.2f || onSurface.alpha < 0.2f) return false
     if (backgroundBottom.alpha < 0.2f) return false
     if (primary.alpha < 0.2f) return false

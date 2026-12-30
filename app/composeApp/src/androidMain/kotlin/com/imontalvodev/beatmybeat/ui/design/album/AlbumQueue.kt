@@ -42,6 +42,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.imontalvodev.beatmybeat.R
 import com.imontalvodev.beatmybeat.ui.data.DeviceTrack
+import com.imontalvodev.beatmybeat.ui.design.occurrenceKeys
 import com.imontalvodev.beatmybeat.ui.feature.player.PlayerActions
 import com.imontalvodev.beatmybeat.ui.feature.player.PlayerUiState
 import sh.calvin.reorderable.ReorderableItem
@@ -59,14 +60,7 @@ private fun AlbumQueueContent(state: PlayerUiState, actions: PlayerActions) {
     val haptics = LocalHapticFeedback.current
     val listState = rememberLazyListState()
     // La misma canción puede estar dos veces: clave por uri y número de aparición.
-    val keys = buildList {
-        val seen = HashMap<String, Int>()
-        queue.upNext.forEach { track ->
-            val n = seen.getOrDefault(track.uri, 0)
-            seen[track.uri] = n + 1
-            add("${track.uri}#$n")
-        }
-    }
+    val keys = occurrenceKeys(queue.upNext.map { it.uri })
     val currentKeys by rememberUpdatedState(keys)
     val reorderState = rememberReorderableLazyListState(listState) { from, to ->
         val fromIndex = currentKeys.indexOf(from.key)

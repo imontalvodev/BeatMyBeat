@@ -118,10 +118,6 @@ internal class AddToPlaylistActions(
 internal class LibraryDialogActions(
     val confirmDeleteTracks: () -> Unit,
     val dismissDeleteTracks: () -> Unit,
-    val addDuplicates: () -> Unit,
-    val skipDuplicates: () -> Unit,
-    /** Tocar fuera del diálogo de duplicados. */
-    val dismissDuplicates: () -> Unit,
     val confirmDeletePlaylist: () -> Unit,
     val dismissDeletePlaylist: () -> Unit,
     val setRenameText: (String) -> Unit,
@@ -228,9 +224,6 @@ internal fun emptyLibraryActions(
     dialogs = LibraryDialogActions(
         confirmDeleteTracks = {},
         dismissDeleteTracks = {},
-        addDuplicates = {},
-        skipDuplicates = {},
-        dismissDuplicates = {},
         confirmDeletePlaylist = {},
         dismissDeletePlaylist = {},
         setRenameText = {},
