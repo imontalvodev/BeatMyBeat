@@ -1,4 +1,34 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- Textos propios de este diseño. -->
+    <string name="portada_bib_nav_search">Buscar</string>
+    <string name="portada_bib_title_all">Todas</string>
+    <string name="portada_bib_favorites">Favoritas</string>
+    <string name="portada_bib_lists">Listas</string>
+    <string name="portada_bib_your_lists">Tus listas</string>
+    <string name="portada_bib_create_list">Crear lista</string>
+    <string name="portada_bib_lists_hint">Mantén pulsada una lista para moverla o cambiar su foto</string>
+    <string name="portada_bib_play_all">Reproducir todo</string>
+    <string name="portada_bib_pause">Pausar</string>
+    <string name="portada_bib_play_song">Reproducir %1$s</string>
+    <string name="portada_bib_song_options">Opciones de %1$s</string>
+    <string name="portada_bib_is_favorite">En favoritas</string>
+    <string name="portada_bib_open_player">Abrir reproductor: %1$s</string>
+    <string name="portada_bib_close_search">Cerrar búsqueda</string>
+    <string name="portada_bib_select_all">Todas</string>
+    <string name="portada_bib_back">Volver</string>
+    <string name="portada_bib_close">Cerrar</string>
+    <string name="portada_bib_move_earlier">Mover antes</string>
+    <string name="portada_bib_move_later">Mover después</string>
+    <string name="portada_bib_current_photo">Foto actual</string>
+    <string name="portada_bib_use_cover">Usar la portada de %1$s</string>
+    <string name="portada_bib_empty_body">Descarga música desde la pestaña Buscar para verla aquí.</string>
+    <string name="portada_bib_empty_cta">Ir a Buscar</string>
+    <plurals name="portada_bib_selected">
+        <item quantity="one">%1$d seleccionada</item>
+        <item quantity="other">%1$d seleccionadas</item>
+    </plurals>
+    <plurals name="portada_bib_songs_in_list">
+        <item quantity="one">%1$d canción en esta lista</item>
+        <item quantity="other">%1$d canciones en esta lista</item>
+    </plurals>
 </resources>
