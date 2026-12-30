@@ -1,4 +1,36 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- Textos propios de este diseño. -->
+    <string name="portada_bib_nav_search">Traži</string>
+    <string name="portada_bib_title_all">Sve pjesme</string>
+    <string name="portada_bib_favorites">Omiljene</string>
+    <string name="portada_bib_lists">Popisi</string>
+    <string name="portada_bib_your_lists">Tvoji popisi</string>
+    <string name="portada_bib_create_list">Stvori popis</string>
+    <string name="portada_bib_lists_hint">Dugo pritisni popis da ga premjestiš ili mu promijeniš fotografiju</string>
+    <string name="portada_bib_play_all">Reproduciraj sve</string>
+    <string name="portada_bib_pause">Pauziraj</string>
+    <string name="portada_bib_play_song">Reproduciraj %1$s</string>
+    <string name="portada_bib_song_options">Opcije za %1$s</string>
+    <string name="portada_bib_is_favorite">Među omiljenima</string>
+    <string name="portada_bib_open_player">Otvori reproduktor: %1$s</string>
+    <string name="portada_bib_close_search">Zatvori pretragu</string>
+    <string name="portada_bib_select_all">Sve</string>
+    <string name="portada_bib_back">Natrag</string>
+    <string name="portada_bib_close">Zatvori</string>
+    <string name="portada_bib_move_earlier">Pomakni prema naprijed</string>
+    <string name="portada_bib_move_later">Pomakni prema natrag</string>
+    <string name="portada_bib_current_photo">Trenutačna fotografija</string>
+    <string name="portada_bib_use_cover">Upotrijebi omot pjesme %1$s</string>
+    <string name="portada_bib_empty_body">Preuzmi glazbu na kartici Traži da je vidiš ovdje.</string>
+    <string name="portada_bib_empty_cta">Idi na Traži</string>
+    <plurals name="portada_bib_selected">
+        <item quantity="one">%1$d odabrana</item>
+        <item quantity="few">%1$d odabrane</item>
+        <item quantity="other">%1$d odabranih</item>
+    </plurals>
+    <plurals name="portada_bib_songs_in_list">
+        <item quantity="one">%1$d pjesma na ovom popisu</item>
+        <item quantity="few">%1$d pjesme na ovom popisu</item>
+        <item quantity="other">%1$d pjesama na ovom popisu</item>
+    </plurals>
 </resources>

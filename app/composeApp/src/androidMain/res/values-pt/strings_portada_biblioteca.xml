@@ -1,4 +1,34 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- Textos propios de este diseño. -->
+    <string name="portada_bib_nav_search">Buscar</string>
+    <string name="portada_bib_title_all">Todas</string>
+    <string name="portada_bib_favorites">Favoritas</string>
+    <string name="portada_bib_lists">Listas</string>
+    <string name="portada_bib_your_lists">As tuas listas</string>
+    <string name="portada_bib_create_list">Criar lista</string>
+    <string name="portada_bib_lists_hint">Mantém premida uma lista para a mover ou mudar a foto</string>
+    <string name="portada_bib_play_all">Reproduzir tudo</string>
+    <string name="portada_bib_pause">Pausar</string>
+    <string name="portada_bib_play_song">Reproduzir %1$s</string>
+    <string name="portada_bib_song_options">Opções de %1$s</string>
+    <string name="portada_bib_is_favorite">Nas favoritas</string>
+    <string name="portada_bib_open_player">Abrir leitor: %1$s</string>
+    <string name="portada_bib_close_search">Fechar pesquisa</string>
+    <string name="portada_bib_select_all">Todas</string>
+    <string name="portada_bib_back">Voltar</string>
+    <string name="portada_bib_close">Fechar</string>
+    <string name="portada_bib_move_earlier">Mover para antes</string>
+    <string name="portada_bib_move_later">Mover para depois</string>
+    <string name="portada_bib_current_photo">Foto atual</string>
+    <string name="portada_bib_use_cover">Usar a capa de %1$s</string>
+    <string name="portada_bib_empty_body">Transfere música no separador Buscar para a veres aqui.</string>
+    <string name="portada_bib_empty_cta">Ir para Buscar</string>
+    <plurals name="portada_bib_selected">
+        <item quantity="one">%1$d selecionada</item>
+        <item quantity="other">%1$d selecionadas</item>
+    </plurals>
+    <plurals name="portada_bib_songs_in_list">
+        <item quantity="one">%1$d música nesta lista</item>
+        <item quantity="other">%1$d músicas nesta lista</item>
+    </plurals>
 </resources>

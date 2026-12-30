@@ -1,4 +1,34 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- Textos propios de este diseño. -->
+    <string name="portada_bib_nav_search">Suchen</string>
+    <string name="portada_bib_title_all">Alle Titel</string>
+    <string name="portada_bib_favorites">Favoriten</string>
+    <string name="portada_bib_lists">Listen</string>
+    <string name="portada_bib_your_lists">Deine Listen</string>
+    <string name="portada_bib_create_list">Liste erstellen</string>
+    <string name="portada_bib_lists_hint">Halte eine Liste gedrückt, um sie zu verschieben oder ihr Foto zu ändern</string>
+    <string name="portada_bib_play_all">Alle abspielen</string>
+    <string name="portada_bib_pause">Pause</string>
+    <string name="portada_bib_play_song">%1$s abspielen</string>
+    <string name="portada_bib_song_options">Optionen für %1$s</string>
+    <string name="portada_bib_is_favorite">In den Favoriten</string>
+    <string name="portada_bib_open_player">Player öffnen: %1$s</string>
+    <string name="portada_bib_close_search">Suche schließen</string>
+    <string name="portada_bib_select_all">Alle</string>
+    <string name="portada_bib_back">Zurück</string>
+    <string name="portada_bib_close">Schließen</string>
+    <string name="portada_bib_move_earlier">Nach vorne schieben</string>
+    <string name="portada_bib_move_later">Nach hinten schieben</string>
+    <string name="portada_bib_current_photo">Aktuelles Foto</string>
+    <string name="portada_bib_use_cover">Cover von %1$s verwenden</string>
+    <string name="portada_bib_empty_body">Lade im Tab „Suchen“ Musik herunter, damit sie hier erscheint.</string>
+    <string name="portada_bib_empty_cta">Zu „Suchen“</string>
+    <plurals name="portada_bib_selected">
+        <item quantity="one">%1$d ausgewählt</item>
+        <item quantity="other">%1$d ausgewählt</item>
+    </plurals>
+    <plurals name="portada_bib_songs_in_list">
+        <item quantity="one">%1$d Titel in dieser Liste</item>
+        <item quantity="other">%1$d Titel in dieser Liste</item>
+    </plurals>
 </resources>

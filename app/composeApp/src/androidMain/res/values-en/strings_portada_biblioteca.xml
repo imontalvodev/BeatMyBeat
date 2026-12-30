@@ -1,4 +1,34 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- Textos propios de este diseño. -->
+    <string name="portada_bib_nav_search">Search</string>
+    <string name="portada_bib_title_all">All songs</string>
+    <string name="portada_bib_favorites">Favorites</string>
+    <string name="portada_bib_lists">Lists</string>
+    <string name="portada_bib_your_lists">Your lists</string>
+    <string name="portada_bib_create_list">Create list</string>
+    <string name="portada_bib_lists_hint">Press and hold a list to move it or change its photo</string>
+    <string name="portada_bib_play_all">Play all</string>
+    <string name="portada_bib_pause">Pause</string>
+    <string name="portada_bib_play_song">Play %1$s</string>
+    <string name="portada_bib_song_options">Options for %1$s</string>
+    <string name="portada_bib_is_favorite">In favorites</string>
+    <string name="portada_bib_open_player">Open player: %1$s</string>
+    <string name="portada_bib_close_search">Close search</string>
+    <string name="portada_bib_select_all">Select all</string>
+    <string name="portada_bib_back">Back</string>
+    <string name="portada_bib_close">Close</string>
+    <string name="portada_bib_move_earlier">Move earlier</string>
+    <string name="portada_bib_move_later">Move later</string>
+    <string name="portada_bib_current_photo">Current photo</string>
+    <string name="portada_bib_use_cover">Use the cover of %1$s</string>
+    <string name="portada_bib_empty_body">Download music from the Search tab to see it here.</string>
+    <string name="portada_bib_empty_cta">Go to Search</string>
+    <plurals name="portada_bib_selected">
+        <item quantity="one">%1$d selected</item>
+        <item quantity="other">%1$d selected</item>
+    </plurals>
+    <plurals name="portada_bib_songs_in_list">
+        <item quantity="one">%1$d song in this list</item>
+        <item quantity="other">%1$d songs in this list</item>
+    </plurals>
 </resources>
