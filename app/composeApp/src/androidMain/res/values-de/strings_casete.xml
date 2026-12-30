@@ -1,4 +1,50 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- Textos propios de este diseño. -->
+    <string name="casete_library_title">Meine Kassetten</string>
+    <string name="casete_tab_favorites">Favoriten</string>
+    <string name="casete_tab_playlists">Playlists</string>
+    <string name="casete_subtitle">%1$s, %2$s</string>
+    <string name="casete_order_az">von A bis Z</string>
+    <string name="casete_order_za">von Z bis A</string>
+    <string name="casete_order_new">neueste zuerst</string>
+    <string name="casete_order_old">älteste zuerst</string>
+    <string name="casete_search_cd">Suchen</string>
+    <string name="casete_search_close">Suche schließen</string>
+    <string name="casete_playing">Läuft gerade</string>
+    <string name="casete_row_options">Optionen für %1$s</string>
+    <string name="casete_create_playlist">Playlist erstellen</string>
+    <string name="casete_back">Zurück</string>
+    <string name="casete_close">Schließen</string>
+    <string name="casete_selection_close">Auswahl beenden</string>
+    <string name="casete_selected_state">Ausgewählt</string>
+    <string name="casete_side_a">Seite A</string>
+    <string name="casete_cassette_cd">Kassette: %1$s von %2$s</string>
+    <string name="casete_remaining">noch %1$s</string>
+    <string name="casete_key_pause">Pause</string>
+    <string name="casete_key_repeat">Wiederholen</string>
+    <string name="casete_key_repeat_all">Alle</string>
+    <string name="casete_key_repeat_one">Eins</string>
+    <string name="casete_repeat_off">Aus</string>
+    <string name="casete_repeat_list">Ganze Liste</string>
+    <string name="casete_repeat_song">Ein Titel</string>
+    <string name="casete_key_lyrics">Text</string>
+    <string name="casete_key_karaoke">Karaoke</string>
+    <string name="casete_key_sleep">Schlafen</string>
+    <string name="casete_key_queue">Liste</string>
+    <string name="casete_lyrics_title">Text aus der Hülle</string>
+    <string name="casete_lyrics_options">Textoptionen</string>
+    <string name="casete_queue_title">Warteschlange</string>
+    <string name="casete_queue_shuffle_note">Bei Zufallswiedergabe kann nicht sortiert oder entfernt werden.</string>
+    <string name="casete_cancel_all">Alle abbrechen</string>
+    <string name="casete_cancel_all_cd">Alle Downloads abbrechen</string>
+    <string name="casete_download_of">%1$s herunterladen</string>
+    <string name="casete_status_percent">Wird geladen, %1$d %%</string>
+    <string name="casete_queued_more">Anfragen in der Warteschlange: %1$d</string>
+    <string name="casete_batch_count">Titel %1$d von %2$d</string>
+    <string name="casete_settings_color_note">Farbthemen gehören zum Design Portada.</string>
+    <string name="casete_move_earlier">Nach vorne verschieben</string>
+    <string name="casete_move_later">Nach hinten verschieben</string>
+    <string name="casete_use_photo">Cover von %1$s verwenden</string>
+    <string name="casete_current_photo">Aktuelles Foto</string>
+    <string name="casete_loading">Wird geladen…</string>
 </resources>
