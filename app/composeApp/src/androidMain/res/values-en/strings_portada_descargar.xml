@@ -1,4 +1,23 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- Textos propios de este diseño. -->
+    <string name="portada_des_results_for">Results for “%1$s”</string>
+    <string name="portada_des_downloading_percent">Downloading, %1$d%%</string>
+    <string name="portada_des_queued_count">Queued: %1$d</string>
+    <string name="portada_des_cancel_all">Cancel all</string>
+    <string name="portada_des_format_cd">Format: %1$s. Change</string>
+    <string name="portada_des_download_cd">Download %1$s</string>
+    <string name="portada_des_stat_detected">Songs detected</string>
+    <string name="portada_des_stat_with">With lyrics</string>
+    <string name="portada_des_stat_pending">Pending</string>
+    <string name="portada_des_design_portada_desc">Your covers and photos, full screen</string>
+    <string name="portada_des_design_casete_desc">Tapes, labels and keys</string>
+    <string name="portada_des_design_album_desc">Light and tidy, like a photo album</string>
+    <string name="portada_des_theme_title">Colour theme</string>
+    <string name="portada_des_theme_design">Design colours</string>
+    <string name="portada_des_lyrics_row">Download missing lyrics</string>
+    <string name="portada_des_lyrics_all_done">No lyrics missing</string>
+    <plurals name="portada_des_lyrics_missing">
+        <item quantity="one">%1$d song without lyrics</item>
+        <item quantity="other">%1$d songs without lyrics</item>
+    </plurals>
 </resources>
