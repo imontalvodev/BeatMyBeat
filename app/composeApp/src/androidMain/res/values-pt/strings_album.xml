@@ -29,5 +29,5 @@
     <string name="album_lyrics_background">Continua em segundo plano se sair deste ecrã</string>
     <string name="album_queued_count">Na fila: %1$d</string>
     <string name="album_download_song">Transferir %1$s</string>
-    <string name="album_themes_note">Os temas de cor pertencem ao design Portada.</string>
+    <string name="album_themes_note">Os temas de cor pertencem ao design Capa.</string>
 </resources>

@@ -29,5 +29,5 @@
     <string name="album_lyrics_background">It keeps going in the background if you leave this screen</string>
     <string name="album_queued_count">Queued: %1$d</string>
     <string name="album_download_song">Download %1$s</string>
-    <string name="album_themes_note">Colour themes belong to the Portada design.</string>
+    <string name="album_themes_note">Colour themes belong to the Cover design.</string>
 </resources>

@@ -206,6 +206,7 @@ internal fun AlbumFullScreen(onDismiss: () -> Unit, content: @Composable () -> U
                 window.setLayout(WindowManager.LayoutParams.MATCH_PARENT, WindowManager.LayoutParams.MATCH_PARENT)
                 window.setDimAmount(0f)
                 // Antes de Android 15 la ventana de un diálogo pinta las barras de negro.
+                window.addFlags(WindowManager.LayoutParams.FLAG_DRAWS_SYSTEM_BAR_BACKGROUNDS)
                 @Suppress("DEPRECATION")
                 run {
                     window.statusBarColor = android.graphics.Color.TRANSPARENT

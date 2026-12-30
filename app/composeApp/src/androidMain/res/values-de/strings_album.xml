@@ -29,5 +29,5 @@
     <string name="album_lyrics_background">Läuft im Hintergrund weiter, wenn du den Bildschirm verlässt</string>
     <string name="album_queued_count">In der Warteschlange: %1$d</string>
     <string name="album_download_song">%1$s herunterladen</string>
-    <string name="album_themes_note">Farbthemen gehören zum Design Portada.</string>
+    <string name="album_themes_note">Farbthemen gehören zum Design Cover.</string>
 </resources>

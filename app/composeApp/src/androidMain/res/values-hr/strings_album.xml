@@ -29,5 +29,5 @@
     <string name="album_lyrics_background">Nastavlja se u pozadini i kad napustiš zaslon</string>
     <string name="album_queued_count">Na čekanju: %1$d</string>
     <string name="album_download_song">Preuzmi %1$s</string>
-    <string name="album_themes_note">Teme boja pripadaju dizajnu Portada.</string>
+    <string name="album_themes_note">Teme boja pripadaju dizajnu Omot.</string>
 </resources>
