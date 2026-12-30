@@ -40,6 +40,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.imontalvodev.beatmybeat.R
 import com.imontalvodev.beatmybeat.shared.download.DownloadFormat
@@ -170,7 +171,7 @@ private fun AlbumInput(
         isError = isError,
         shape = AlbumCorner,
         colors = albumFieldColors(),
-        placeholder = { Text(placeholder, maxLines = 1) },
+        placeholder = { Text(placeholder, maxLines = 1, overflow = TextOverflow.Ellipsis) },
         leadingIcon = leading,
         trailingIcon = if (onClear != null && value.isNotEmpty()) {
             { AlbumIconButton(Icons.Rounded.Close, clearLabel, onClear) }

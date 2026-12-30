@@ -44,6 +44,8 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.semantics.Role
@@ -221,36 +223,48 @@ internal fun AlbumPlayerShortcuts(state: PlayerUiState, actions: PlayerActions) 
         timer == SleepTimer.EndOfTrack -> stringResource(R.string.sleep_timer_end_of_track)
         else -> stringResource(R.string.album_sleep)
     }
-    Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp), verticalAlignment = Alignment.Top) {
-        AlbumShortcut(Icons.AutoMirrored.Rounded.Subject, stringResource(R.string.album_lyrics), actions.lyrics.open)
-        AlbumShortcut(Icons.Rounded.Mic, stringResource(R.string.album_karaoke), {
-            if (state.lyrics.syncedLines.isNotEmpty()) actions.lyrics.setKaraokeMode(true)
-            actions.lyrics.open()
-        })
-        AlbumShortcut(
-            if (timer != null) Icons.Rounded.Bedtime else Icons.Outlined.Bedtime,
-            sleepLabel,
-            actions.sleepTimer.openSheet,
-            description = stringResource(R.string.sleep_timer_title),
-            tint = if (timer != null) AlbumColors.RedDeep else AlbumColors.Ink,
-            enabled = state.sleepTimer.available,
-        )
-        AlbumShortcut(Icons.AutoMirrored.Rounded.PlaylistPlay, stringResource(R.string.album_queue), actions.queue.open)
+    // Con letra grande en pantallas estrechas, cuatro en fila parten las palabras.
+    val perRow = if (LocalConfiguration.current.screenWidthDp < 4 * 64 * LocalDensity.current.fontScale) 2 else 4
+    val shortcuts: List<@Composable (Modifier) -> Unit> = listOf(
+        { AlbumShortcut(Icons.AutoMirrored.Rounded.Subject, stringResource(R.string.album_lyrics), actions.lyrics.open, it) },
+        {
+            AlbumShortcut(Icons.Rounded.Mic, stringResource(R.string.album_karaoke), {
+                if (state.lyrics.syncedLines.isNotEmpty()) actions.lyrics.setKaraokeMode(true)
+                actions.lyrics.open()
+            }, it)
+        },
+        {
+            AlbumShortcut(
+                if (timer != null) Icons.Rounded.Bedtime else Icons.Outlined.Bedtime,
+                sleepLabel,
+                actions.sleepTimer.openSheet,
+                it,
+                description = stringResource(R.string.sleep_timer_title),
+                tint = if (timer != null) AlbumColors.RedDeep else AlbumColors.Ink,
+                enabled = state.sleepTimer.available,
+            )
+        },
+        { AlbumShortcut(Icons.AutoMirrored.Rounded.PlaylistPlay, stringResource(R.string.album_queue), actions.queue.open, it) },
+    )
+    Column(Modifier.fillMaxWidth().padding(horizontal = 8.dp)) {
+        shortcuts.chunked(perRow).forEach { row ->
+            Row(verticalAlignment = Alignment.Top) { row.forEach { it(Modifier.weight(1f)) } }
+        }
     }
 }
 
 @Composable
-private fun androidx.compose.foundation.layout.RowScope.AlbumShortcut(
+private fun AlbumShortcut(
     icon: ImageVector,
     label: String,
     onClick: () -> Unit,
+    modifier: Modifier,
     description: String? = null,
     tint: androidx.compose.ui.graphics.Color = AlbumColors.Ink,
     enabled: Boolean = true,
 ) {
     Column(
-        Modifier
-            .weight(1f)
+        modifier
             .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
             .semantics { if (description != null) contentDescription = description }
             .heightIn(min = 60.dp)
