@@ -1,4 +1,33 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- Textos propios de este diseño. -->
+    <string name="album_cancel_all">Otkaži sve</string>
+    <string name="album_new_playlist">Nova playlista</string>
+    <string name="album_all_playlists">Sve playliste</string>
+    <string name="album_back">Natrag</string>
+    <string name="album_close">Zatvori</string>
+    <string name="album_search">Traži</string>
+    <string name="album_show_favorites">Prikaži favorite</string>
+    <string name="album_show_all_songs">Prikaži sve pjesme</string>
+    <string name="album_hours_minutes">%1$d h %2$d min</string>
+    <string name="album_minutes">%1$d min</string>
+    <string name="album_playlist_options">Opcije za %1$s</string>
+    <string name="album_track_options">Opcije za %1$s</string>
+    <string name="album_use_this_cover">Koristi omot pjesme %1$s</string>
+    <string name="album_current_photo">Trenutna fotografija</string>
+    <string name="album_lyrics">Tekst</string>
+    <string name="album_karaoke">Karaoke</string>
+    <string name="album_sleep">Spavanje</string>
+    <string name="album_queue">Red</string>
+    <string name="album_seek">Položaj u pjesmi</string>
+    <string name="album_increase">Povećaj: %1$s</string>
+    <string name="album_decrease">Smanji: %1$s</string>
+    <string name="album_only_lines">Ovaj tekst podržava samo isticanje po recima</string>
+    <string name="album_karaoke_needs_sync">Za karaoke je potreban sinkronizirani tekst</string>
+    <string name="album_lyrics_options">Opcije teksta</string>
+    <string name="album_lyrics_summary">Pjesama: %1$d, s tekstom: %2$d, preostalo: %3$d</string>
+    <string name="album_lyrics_found">Pronađeno: %1$d</string>
+    <string name="album_lyrics_background">Nastavlja se u pozadini i kad napustiš zaslon</string>
+    <string name="album_queued_count">Na čekanju: %1$d</string>
+    <string name="album_download_song">Preuzmi %1$s</string>
+    <string name="album_themes_note">Teme boja pripadaju dizajnu Omot.</string>
 </resources>

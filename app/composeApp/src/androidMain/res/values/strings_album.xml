@@ -1,4 +1,33 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- Textos propios de este diseño. -->
+    <string name="album_cancel_all">Cancelar todo</string>
+    <string name="album_new_playlist">Nueva playlist</string>
+    <string name="album_all_playlists">Todas las playlists</string>
+    <string name="album_back">Volver</string>
+    <string name="album_close">Cerrar</string>
+    <string name="album_search">Buscar</string>
+    <string name="album_show_favorites">Ver favoritas</string>
+    <string name="album_show_all_songs">Ver todas las canciones</string>
+    <string name="album_hours_minutes">%1$d h %2$d min</string>
+    <string name="album_minutes">%1$d min</string>
+    <string name="album_playlist_options">Opciones de %1$s</string>
+    <string name="album_track_options">Opciones de %1$s</string>
+    <string name="album_use_this_cover">Usar la portada de %1$s</string>
+    <string name="album_current_photo">Foto actual</string>
+    <string name="album_lyrics">Letra</string>
+    <string name="album_karaoke">Karaoke</string>
+    <string name="album_sleep">Dormir</string>
+    <string name="album_queue">Cola</string>
+    <string name="album_seek">Posición en la canción</string>
+    <string name="album_increase">Subir %1$s</string>
+    <string name="album_decrease">Bajar %1$s</string>
+    <string name="album_only_lines">Esta letra solo permite resaltar línea a línea</string>
+    <string name="album_karaoke_needs_sync">El karaoke necesita una letra sincronizada</string>
+    <string name="album_lyrics_options">Opciones de la letra</string>
+    <string name="album_lyrics_summary">%1$d canciones, %2$d con letra, %3$d pendientes</string>
+    <string name="album_lyrics_found">Encontradas: %1$d</string>
+    <string name="album_lyrics_background">Sigue en segundo plano aunque salgas de la pantalla</string>
+    <string name="album_queued_count">En cola: %1$d</string>
+    <string name="album_download_song">Descargar %1$s</string>
+    <string name="album_themes_note">Los temas de color son del diseño Portada.</string>
 </resources>

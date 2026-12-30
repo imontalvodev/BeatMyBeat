@@ -1,4 +1,33 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- Textos propios de este diseño. -->
+    <string name="album_cancel_all">Cancel all</string>
+    <string name="album_new_playlist">New playlist</string>
+    <string name="album_all_playlists">All playlists</string>
+    <string name="album_back">Back</string>
+    <string name="album_close">Close</string>
+    <string name="album_search">Search</string>
+    <string name="album_show_favorites">Show favourites</string>
+    <string name="album_show_all_songs">Show all songs</string>
+    <string name="album_hours_minutes">%1$d h %2$d min</string>
+    <string name="album_minutes">%1$d min</string>
+    <string name="album_playlist_options">Options for %1$s</string>
+    <string name="album_track_options">Options for %1$s</string>
+    <string name="album_use_this_cover">Use the cover of %1$s</string>
+    <string name="album_current_photo">Current photo</string>
+    <string name="album_lyrics">Lyrics</string>
+    <string name="album_karaoke">Karaoke</string>
+    <string name="album_sleep">Sleep</string>
+    <string name="album_queue">Queue</string>
+    <string name="album_seek">Position in the song</string>
+    <string name="album_increase">Increase %1$s</string>
+    <string name="album_decrease">Decrease %1$s</string>
+    <string name="album_only_lines">These lyrics only support line-by-line highlighting</string>
+    <string name="album_karaoke_needs_sync">Karaoke needs synced lyrics</string>
+    <string name="album_lyrics_options">Lyrics options</string>
+    <string name="album_lyrics_summary">%1$d songs, %2$d with lyrics, %3$d pending</string>
+    <string name="album_lyrics_found">Found: %1$d</string>
+    <string name="album_lyrics_background">It keeps going in the background if you leave this screen</string>
+    <string name="album_queued_count">Queued: %1$d</string>
+    <string name="album_download_song">Download %1$s</string>
+    <string name="album_themes_note">Colour themes belong to the Cover design.</string>
 </resources>
