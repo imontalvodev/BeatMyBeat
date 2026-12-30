@@ -15,6 +15,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Fixed
 - Rotating the phone no longer closes the player, the queue or the lyrics.
+- Rotating the phone (or changing its text size) right after opening the app no longer loses the restored song and its queue.
 
 ## [1.5.2] — 2026-12-30
 

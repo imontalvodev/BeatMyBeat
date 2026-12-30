@@ -1,14 +1,11 @@
 package com.imontalvodev.beatmybeat
 
-import android.app.Activity
 import android.content.ComponentCallbacks2
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.calculateEndPadding
 import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.runtime.SideEffect
 import androidx.compose.ui.platform.LocalLayoutDirection
-import androidx.compose.ui.platform.LocalView
-import androidx.core.view.WindowCompat
 import com.imontalvodev.beatmybeat.ui.design.AppDesignStore
 import com.imontalvodev.beatmybeat.ui.design.AppRoutes
 import com.imontalvodev.beatmybeat.ui.design.BarActions
@@ -20,11 +17,15 @@ import com.imontalvodev.beatmybeat.ui.design.screensFor
 import android.content.Intent
 import android.net.Uri
 import android.os.Build
+import android.graphics.Color
 import android.os.Bundle
 import android.provider.DocumentsContract
 import android.view.WindowManager
 import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.LocalActivity
 import androidx.activity.compose.setContent
+import androidx.activity.SystemBarStyle as EdgeToEdgeStyle
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.animation.AnimatedContentTransitionScope
 import androidx.compose.animation.AnimatedVisibility
@@ -58,6 +59,7 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.key
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -432,18 +434,29 @@ class MainActivity : AppCompatActivity() {
     }
 }
 
-/** Iconos de las barras del sistema según el diseño y la pantalla. */
+/**
+ * Iconos de las barras del sistema según el diseño y la pantalla. Se pasa el estilo a
+ * `enableEdgeToEdge` porque este se reaplica solo al cambiar la configuración: retocar únicamente
+ * los iconos dejaba después los del modo del sistema (negros sobre un fondo oscuro).
+ */
 @Composable
 private fun SystemBarsEffect(style: SystemBarStyle) {
-    val view = LocalView.current
-    if (view.isInEditMode) return
-    SideEffect {
-        val window = (view.context as? Activity)?.window ?: return@SideEffect
-        val controller = WindowCompat.getInsetsController(window, view)
-        controller.isAppearanceLightStatusBars = style.darkStatusIcons
-        controller.isAppearanceLightNavigationBars = style.darkNavigationIcons
+    val activity = LocalActivity.current as? ComponentActivity ?: return
+    LaunchedEffect(activity, style) {
+        activity.enableEdgeToEdge(
+            statusBarStyle = edgeToEdgeStyle(style.darkStatusIcons),
+            navigationBarStyle = edgeToEdgeStyle(style.darkNavigationIcons),
+        )
     }
 }
+
+private fun edgeToEdgeStyle(darkIcons: Boolean): EdgeToEdgeStyle =
+    if (darkIcons) {
+        // El segundo color solo se usa donde Android no sabe pintar iconos oscuros.
+        EdgeToEdgeStyle.light(Color.TRANSPARENT, Color.argb(0x80, 0x1b, 0x1b, 0x1b))
+    } else {
+        EdgeToEdgeStyle.dark(Color.TRANSPARENT)
+    }
 
 private fun AnimatedContentTransitionScope<NavBackStackEntry>.isTabSwitch(): Boolean =
     initialState.destination.route in AppRoutes.TOP_LEVEL && targetState.destination.route in AppRoutes.TOP_LEVEL

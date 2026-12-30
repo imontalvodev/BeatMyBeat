@@ -143,17 +143,18 @@ internal val CaseteTypography = Typography(
     ),
 )
 
+/** Lo usan la bienvenida y la guía de Android Auto: el fondo es liso para que el texto se lea entero. */
 internal val CaseteProfile = BeatMyBeatThemeProfile(
     id = "design-casete",
     name = "Casete",
     backgroundTop = CaseteColors.Yellow,
-    backgroundBottom = CaseteColors.Brown,
-    primary = CaseteColors.Red,
+    backgroundBottom = CaseteColors.Yellow,
+    primary = CaseteColors.RedDeep,
     primaryVariant = CaseteColors.YellowDark,
-    secondary = CaseteColors.YellowLight,
+    secondary = CaseteColors.BrownShelf,
     surface = CaseteColors.Paper,
     onSurface = CaseteColors.Brown,
-    onSurfaceMuted = CaseteColors.Muted,
+    onSurfaceMuted = CaseteColors.BrownShelf,
 )
 
 /** Paleta fija: no depende de los temas del usuario. [ShantellSans] es la letra «escrita a mano». */

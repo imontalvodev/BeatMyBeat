@@ -33,15 +33,12 @@ fun PlayerScreen(
     val design = LocalDesignScreens.current
 
     Box(modifier = modifier.fillMaxSize()) {
-        // Tapada por el reproductor o la cola, la biblioteca no debe seguir en el recorrido de TalkBack.
+        // Lo que queda tapado por otra pantalla no debe seguir en el recorrido de TalkBack.
         val covered = state.nowPlaying.expanded || state.queue.open
-        design.Library(
-            state,
-            actions,
-            if (covered) Modifier.fillMaxSize().clearAndSetSemantics {} else Modifier.fillMaxSize(),
-        )
+        val playerCovered = state.lyrics.open || state.queue.open
+        design.Library(state, actions, Modifier.fillMaxSize().hiddenFromTalkBack(covered))
         if (state.library.isEmpty) return@Box
-        if (state.nowPlaying.expanded) design.NowPlaying(state, actions, Modifier.fillMaxSize())
+        if (state.nowPlaying.expanded) design.NowPlaying(state, actions, Modifier.fillMaxSize().hiddenFromTalkBack(playerCovered))
         if (state.lyrics.open) design.Lyrics(state, actions, Modifier.fillMaxSize())
         if (state.queue.open) design.Queue(state, actions)
         if (state.sleepTimer.sheetOpen) design.SleepTimer(state, actions)
@@ -50,3 +47,6 @@ fun PlayerScreen(
         design.LibraryDialogs(state, actions)
     }
 }
+
+private fun Modifier.hiddenFromTalkBack(hidden: Boolean): Modifier =
+    if (hidden) clearAndSetSemantics {} else this

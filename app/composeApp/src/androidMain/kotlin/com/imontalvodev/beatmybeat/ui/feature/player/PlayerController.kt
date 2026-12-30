@@ -265,7 +265,9 @@ internal fun rememberPlayerController(
     var sessionOrderIndex by remember { mutableStateOf(0) }
     /** URIs añadidas con "Reproducir a continuación", en orden de inserción (cola FIFO). */
     var playNextUris by remember { mutableStateOf<List<String>>(emptyList()) }
-    val queueSnapshotHydrated by viewModel.queueUiHydrated.collectAsState()
+    // Vive lo mismo que la cola de arriba. En el ViewModel sobrevivía a recrear la actividad: con la
+    // música en pausa el servicio muere al girar, nadie recargaba la cola y se guardaba vacía.
+    var queueSnapshotHydrated by remember { mutableStateOf(false) }
 
     fun currentSessionQueueState(): SessionQueueState? {
         if (sessionOrderUris.isEmpty()) return null
@@ -1071,21 +1073,9 @@ internal fun rememberPlayerController(
             return true
         }
 
-        // Reentrar en la pestaña: remember se reinicia pero el servicio sigue sonando.
-        if (queueSnapshotHydrated && serviceHasQueue && uiQueueEmpty) {
-            if (!hydrateUiFromSnapshot()) {
-                resolveTrackFromPlaybackMediaId(serviceMediaId, deviceTracks)?.let { track ->
-                    currentTrack = track
-                    currentIndex = deviceTracks.indexOfFirst { it.uri == track.uri }.takeIf { it >= 0 }
-                        ?: deviceTracks.indexOfFirst { it.id == track.id }
-                }
-            }
-            return@LaunchedEffect
-        }
-
         if (queueSnapshotHydrated) return@LaunchedEffect
         if (!uiQueueEmpty) {
-            viewModel.setQueueUiHydrated(true)
+            queueSnapshotHydrated = true
             return@LaunchedEffect
         }
 
@@ -1097,13 +1087,13 @@ internal fun rememberPlayerController(
                         ?: deviceTracks.indexOfFirst { it.id == track.id }
                 }
             }
-            viewModel.setQueueUiHydrated(true)
+            queueSnapshotHydrated = true
             return@LaunchedEffect
         }
 
         val snapshot = viewModel.loadPlaybackQueueSnapshot()
         if (snapshot == null) {
-            viewModel.setQueueUiHydrated(true)
+            queueSnapshotHydrated = true
             return@LaunchedEffect
         }
 
@@ -1114,7 +1104,7 @@ internal fun rememberPlayerController(
         if (resolved == null) {
             if (librarySyncing) return@LaunchedEffect
             viewModel.clearPlaybackQueueSnapshot()
-            viewModel.setQueueUiHydrated(true)
+            queueSnapshotHydrated = true
             return@LaunchedEffect
         }
 
@@ -1132,7 +1122,7 @@ internal fun rememberPlayerController(
                 autoPlay = shouldAutoPlay,
             )
         }
-        viewModel.setQueueUiHydrated(true)
+        queueSnapshotHydrated = true
     }
 
     val playbackPersistenceKey = buildString {
