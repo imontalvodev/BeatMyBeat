@@ -56,6 +56,7 @@ import com.imontalvodev.beatmybeat.service.PlaybackArtworkHelper
 import com.imontalvodev.beatmybeat.service.PlaybackService
 import com.imontalvodev.beatmybeat.service.shouldShowPlaybackError
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.json.JSONArray
@@ -236,7 +237,8 @@ internal fun rememberPlayerController(
             }
         )
     }
-    var isExpanded by remember { mutableStateOf(false) }
+    // Guardado: girar el móvil recrea la actividad y no debe cerrar el reproductor, la letra ni la cola.
+    var isExpanded by rememberSaveable { mutableStateOf(false) }
     // Mini reproductor de otras pestañas: pide abrir el reproductor al llegar a Biblioteca.
     val expandRequested by PlayerExpandRequest.pending.collectAsState()
     LaunchedEffect(expandRequested, currentTrack) {
@@ -337,7 +339,9 @@ internal fun rememberPlayerController(
     }
 
     val currentOnImmersiveChange by rememberUpdatedState(onImmersiveChange)
-    LaunchedEffect(isExpanded) { currentOnImmersiveChange(isExpanded) }
+    // Sin canciones no hay reproductor que mostrar: ocultar la barra dejaría la pantalla sin salida.
+    val immersive = isExpanded && deviceTracks.isNotEmpty()
+    LaunchedEffect(immersive) { currentOnImmersiveChange(immersive) }
     DisposableEffect(Unit) { onDispose { currentOnImmersiveChange(false) } }
 
     // Mantener el repeat del servicio (reproducción real) en sincronía con la UI.
@@ -483,7 +487,7 @@ internal fun rememberPlayerController(
         )
     }
 
-    var queueSheetOpen by remember { mutableStateOf(false) }
+    var queueSheetOpen by rememberSaveable { mutableStateOf(false) }
     var addToPlaylistDialogOpen by remember { mutableStateOf(false) }
     var addToPlaylistTracks by remember { mutableStateOf<List<DeviceTrack>>(emptyList()) }
     // Varias playlists a la vez: antes había que repetir el flujo una vez por playlist.
@@ -1750,7 +1754,7 @@ internal fun rememberPlayerController(
     }
 
     // Letra en pantalla aparte: solo existe con el reproductor abierto, y Atrás la cierra primero.
-    var lyricsOpen by remember { mutableStateOf(false) }
+    var lyricsOpen by rememberSaveable { mutableStateOf(false) }
     LaunchedEffect(isExpanded) { if (!isExpanded) lyricsOpen = false }
     BackHandler(enabled = isExpanded && lyricsOpen) { lyricsOpen = false }
 
@@ -1761,7 +1765,11 @@ internal fun rememberPlayerController(
     // El modo karaoke vive en el ViewModel y sobrevive al cambio de canción, pero no tiene sentido
     // sin letra sincronizada: en ese caso se apaga solo.
     LaunchedEffect(isExpanded, hasSyncedLyrics, karaokeMode) {
-        if (isExpanded && karaokeMode && !hasSyncedLyrics) viewModel.setKaraokeMode(false)
+        if (isExpanded && karaokeMode && !hasSyncedLyrics) {
+            // Margen para que la letra vuelva a cargarse tras girar el móvil antes de darla por ausente.
+            delay(500)
+            viewModel.setKaraokeMode(false)
+        }
     }
 
     var sleepSheetOpen by remember { mutableStateOf(false) }

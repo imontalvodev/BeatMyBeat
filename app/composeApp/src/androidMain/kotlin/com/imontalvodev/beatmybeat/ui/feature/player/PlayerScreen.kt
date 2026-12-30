@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.core.content.ContextCompat
 import com.imontalvodev.beatmybeat.ui.design.LocalDesignScreens
 import com.imontalvodev.beatmybeat.service.PlaybackService
@@ -32,7 +33,13 @@ fun PlayerScreen(
     val design = LocalDesignScreens.current
 
     Box(modifier = modifier.fillMaxSize()) {
-        design.Library(state, actions, Modifier.fillMaxSize())
+        // Tapada por el reproductor o la cola, la biblioteca no debe seguir en el recorrido de TalkBack.
+        val covered = state.nowPlaying.expanded || state.queue.open
+        design.Library(
+            state,
+            actions,
+            if (covered) Modifier.fillMaxSize().clearAndSetSemantics {} else Modifier.fillMaxSize(),
+        )
         if (state.library.isEmpty) return@Box
         if (state.nowPlaying.expanded) design.NowPlaying(state, actions, Modifier.fillMaxSize())
         if (state.lyrics.open) design.Lyrics(state, actions, Modifier.fillMaxSize())
