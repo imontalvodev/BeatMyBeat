@@ -7,9 +7,11 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -46,6 +48,8 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.stringResource
@@ -81,6 +85,13 @@ internal fun PortadaDlDock(
             onSubmit()
         }
     }
+    val configuration = LocalConfiguration.current
+    val density = LocalDensity.current
+    // Sin sitio para el texto junto al formato, este sube a la fila de modos.
+    val narrow = configuration.screenWidthDp < 360 * density.fontScale
+    // Con el teclado abierto en una pantalla baja, los modos se apartan para no tapar los campos.
+    val ime = with(density) { WindowInsets.ime.getBottom(density).toDp() }
+    val cramped = ime > 0.dp && configuration.screenHeightDp.dp - ime < 460.dp
     Column(
         modifier = modifier
             .fillMaxWidth()
@@ -88,7 +99,12 @@ internal fun PortadaDlDock(
             .padding(start = 12.dp, end = 12.dp, bottom = 12.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        PortadaDlModes(state.mode, actions.setMode)
+        if (!cramped) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                PortadaDlModes(state.mode, actions.setMode, Modifier.weight(1f))
+                if (narrow && state.mode != "lyrics") PortadaDlFormat(state.selectedFormat, actions.setFormat)
+            }
+        }
         when (state.mode) {
             "lyrics" -> Button(
                 onClick = actions.startLyricsBatch,
@@ -136,7 +152,7 @@ internal fun PortadaDlDock(
                     keyboardType = KeyboardType.Text,
                     imeAction = ImeAction.Search,
                     onSubmit = submit,
-                    format = state.selectedFormat,
+                    format = state.selectedFormat.takeUnless { narrow },
                     onFormat = actions.setFormat,
                 )
             }
@@ -153,7 +169,7 @@ internal fun PortadaDlDock(
                     keyboardType = KeyboardType.Uri,
                     imeAction = ImeAction.Go,
                     onSubmit = submit,
-                    format = state.selectedFormat,
+                    format = state.selectedFormat.takeUnless { narrow },
                     onFormat = actions.setFormat,
                 )
             }
@@ -162,8 +178,8 @@ internal fun PortadaDlDock(
 }
 
 @Composable
-private fun PortadaDlModes(mode: String, onSelect: (String) -> Unit) {
-    Row(Modifier.fillMaxWidth().selectableGroup()) {
+private fun PortadaDlModes(mode: String, onSelect: (String) -> Unit, modifier: Modifier) {
+    Row(modifier.selectableGroup()) {
         listOf(
             "url" to R.string.analyze_tab_url,
             "song" to R.string.analyze_tab_song,
@@ -224,7 +240,8 @@ private fun PortadaDlMainRow(
     keyboardType: KeyboardType,
     imeAction: ImeAction,
     onSubmit: () -> Unit,
-    format: DownloadFormat,
+    /** Null cuando el formato se elige en la fila de modos. */
+    format: DownloadFormat?,
     onFormat: (DownloadFormat) -> Unit,
 ) {
     val fill = MaterialTheme.colorScheme.onSurface
@@ -269,7 +286,7 @@ private fun PortadaDlMainRow(
                 }
             },
         )
-        PortadaDlFormat(format, onFormat)
+        if (format != null) PortadaDlFormat(format, onFormat)
     }
 }
 
