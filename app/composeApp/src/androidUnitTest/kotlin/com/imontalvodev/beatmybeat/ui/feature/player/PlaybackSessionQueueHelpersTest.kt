@@ -1,5 +1,6 @@
 package com.imontalvodev.beatmybeat.ui.feature.player
 
+import com.imontalvodev.beatmybeat.ui.data.DeviceTrack
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
@@ -49,6 +50,17 @@ class PlaybackSessionQueueHelpersTest {
     }
 
     @Test
+    fun remainingPlayNextForgetsWhatAlreadyPlayed() {
+        // Suena x: queda y.
+        val afterX = remainingPlayNext(listOf("y", "b", "x"), listOf("x", "y"), "x")
+        assertEquals(listOf("y"), afterX)
+        // Suena y: no queda nada, y x al frente por su orden natural ya no cuenta como añadida.
+        val afterY = remainingPlayNext(listOf("b", "x"), afterX, "y")
+        assertEquals(emptyList(), afterY)
+        assertEquals(0, playNextBlockSize(listOf("x", "c"), afterY))
+    }
+
+    @Test
     fun replacePendingInSessionKeepsPlayedAndCurrent() {
         val state = SessionQueueState(listOf("a", "b", "c", "d", "e"), currentIndex = 1)
         val updated = replacePendingInSession(state, listOf("e", "c"))
@@ -71,6 +83,23 @@ class PlaybackSessionQueueHelpersTest {
             existing = null,
         )
         assertEquals(SessionQueueState(listOf("b", "c", "d"), 0), state)
+    }
+
+    @Test
+    fun remainingPlayNextIgnoresNaturalCopyOfTheStartedTrack() {
+        // x ya era la siguiente y se añadió otra vez: al sonar una, la otra no es parte del bloque.
+        assertEquals(emptyList(), remainingPlayNext(listOf("x", "c"), listOf("x"), "x"))
+    }
+
+    @Test
+    fun advanceSessionPrefersNextCopyOverEarlierOne() {
+        val state = SessionQueueState(listOf("a", "b", "c", "a", "d"), currentIndex = 2)
+        val updated = advanceSessionToTrack(state, "a")!!
+        assertEquals(listOf("d"), pendingUrisFromSession(updated))
+        // Repetir el aviso para la misma canción no mueve la posición.
+        assertEquals(updated, advanceSessionToTrack(updated, "a"))
+        // Hacia atrás sigue funcionando.
+        assertEquals(2, advanceSessionToTrack(updated, "c")!!.currentIndex)
     }
 
     @Test
@@ -98,6 +127,21 @@ class PlaybackSessionQueueHelpersTest {
     }
 
     @Test
+    fun removingCurrentTrackKeepsOnlyUnplayedPending() {
+        val state = SessionQueueState(listOf("a", "b", "c", "d", "e"), currentIndex = 2)
+        val updated = removeTrackFromSession(state, "c")
+        assertEquals(listOf("d", "e"), pendingUrisFromSession(updated))
+        // Borrado múltiple: la siguiente también desaparece.
+        assertEquals(listOf("e"), pendingUrisFromSession(removeTrackFromSession(updated, "d")))
+    }
+
+    @Test
+    fun removingFirstTrackWhileCurrentLeavesTheRestPending() {
+        val updated = removeTrackFromSession(SessionQueueState(listOf("a", "b", "c"), 0), "a")
+        assertEquals(listOf("b", "c"), pendingUrisFromSession(updated))
+    }
+
+    @Test
     fun ensureSessionQueueReturnsExistingWhenPresent() {
         val existing = SessionQueueState(listOf("a", "b"), 1)
         assertEquals(existing, ensureSessionQueue("z", listOf("q"), existing))
@@ -106,5 +150,16 @@ class PlaybackSessionQueueHelpersTest {
     @Test
     fun ensureSessionQueueReturnsNullWithoutCurrentTrack() {
         assertNull(ensureSessionQueue(null, listOf("a"), null))
+    }
+
+    @Test
+    fun naturalOrderKeepsSameSongsInListOrder() {
+        fun track(uri: String) = DeviceTrack(uri.hashCode().toLong(), uri, uri, "", null, 0L)
+        val (a, b, c, d) = listOf("a", "b", "c", "d").map(::track)
+        val library = listOf(a, b, c, d)
+        // La lista abierta contiene todo lo que sonaba: manda su orden.
+        assertEquals(listOf(c, a), naturalOrderAfterShuffle(listOf(a, c, a), section = listOf(c, b, a), library = library))
+        // Le falta alguna (p. ej. Favoritos abierto): orden de la biblioteca, sin adelantar b.
+        assertEquals(listOf(a, b, c), naturalOrderAfterShuffle(listOf(c, a, b), section = listOf(b), library = library))
     }
 }

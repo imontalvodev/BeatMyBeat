@@ -64,6 +64,22 @@ internal fun playNextBlockSize(
 }
 
 /**
+ * Lo que queda por sonar del bloque "a continuación". Al cambiar de canción se olvida lo ya
+ * consumido: si no, una canción que vuelve a quedar primera por su orden natural pasaba por
+ * añadida a mano y lo siguiente que se añadía sonaba detrás.
+ */
+internal fun remainingPlayNext(
+    pendingUris: List<String>,
+    playNextUris: List<String>,
+    startedUri: String?,
+): List<String> {
+    // Descontar la que empieza a sonar: si además es la siguiente por su orden natural, su otra
+    // copia queda al frente y parecería que el bloque sigue ahí.
+    val left = playNextUris.drop(playNextUris.indexOf(startedUri) + 1)
+    return pendingUris.take(playNextBlockSize(pendingUris, left))
+}
+
+/**
  * Inserta tras la canción actual y tras el bloque "a continuación" previo ([blockOffset]):
  * orden FIFO, lo que se añade antes suena antes.
  */
@@ -84,32 +100,35 @@ internal fun insertTracksPlayNextInSession(
     return state.copy(orderUris = mutable)
 }
 
+/**
+ * Mueve la posición a [trackUri]. La cola puede tener la misma canción varias veces: se prefiere la
+ * copia más cercana hacia delante y, si no hay, la más cercana hacia atrás.
+ */
 internal fun advanceSessionToTrack(
     state: SessionQueueState,
     trackUri: String,
 ): SessionQueueState? {
-    val index = state.orderUris.indexOf(trackUri)
+    val uris = state.orderUris
+    val from = state.currentIndex.coerceAtLeast(0)
+    val index = (from..uris.lastIndex).firstOrNull { uris[it] == trackUri }
+        ?: uris.lastIndexOf(trackUri)
     if (index < 0) return null
     return state.copy(currentIndex = index)
 }
 
+/**
+ * Quita una pista de la cola. Si es la actual, el índice queda en la anterior (-1 si no la hay):
+ * así lo ya reproducido sigue detrás y lo pendiente no pierde ni repite canciones.
+ */
 internal fun removeTrackFromSession(
     state: SessionQueueState,
     trackUri: String,
 ): SessionQueueState {
     val index = state.orderUris.indexOf(trackUri)
     if (index < 0) return state
-    val mutable = state.orderUris.toMutableList()
-    mutable.removeAt(index)
-    if (mutable.isEmpty()) {
-        return SessionQueueState(emptyList(), 0)
-    }
-    val newIndex = when {
-        index < state.currentIndex -> state.currentIndex - 1
-        index == state.currentIndex -> state.currentIndex.coerceAtMost(mutable.lastIndex)
-        else -> state.currentIndex
-    }.coerceIn(0, mutable.lastIndex)
-    return SessionQueueState(mutable, newIndex)
+    val remaining = state.orderUris.toMutableList().apply { removeAt(index) }
+    val newIndex = if (index <= state.currentIndex) state.currentIndex - 1 else state.currentIndex
+    return SessionQueueState(remaining, newIndex.coerceIn(-1, remaining.lastIndex))
 }
 
 /**
@@ -124,4 +143,20 @@ internal fun replacePendingInSession(
 ): SessionQueueState {
     val head = state.orderUris.take(state.currentIndex + 1)
     return state.copy(orderUris = head + pendingUris.filter { it.isNotBlank() })
+}
+
+/**
+ * Las canciones de [shuffled] en su orden normal al quitar el aleatorio: el de la lista abierta
+ * ([section]) si las contiene todas y, si no, el de la biblioteca. Mezclar los dos órdenes dejaría
+ * canciones pendientes por detrás de la actual.
+ */
+internal fun naturalOrderAfterShuffle(
+    shuffled: List<DeviceTrack>,
+    section: List<DeviceTrack>,
+    library: List<DeviceTrack>,
+): List<DeviceTrack> {
+    val members = shuffled.mapTo(HashSet()) { it.uri }
+    val inSection = section.distinctBy { it.uri }.filter { it.uri in members }
+    if (inSection.size == members.size) return inSection
+    return library.distinctBy { it.uri }.filter { it.uri in members }
 }

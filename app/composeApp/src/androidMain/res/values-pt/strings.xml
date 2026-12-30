@@ -60,6 +60,7 @@
     <string name="theme_load_active">Carregar ativo</string>
     <string name="theme_new_profile">Novo perfil</string>
     <string name="theme_save_as_new">Salvar como novo</string>
+    <string name="theme_unreadable">O texto quase não se distingue do fundo. Mude uma das duas cores.</string>
     <string name="theme_apply_changes">Aplicar alterações</string>
     <string name="player_queue_title">Fila de reprodução</string>
     <string name="player_clear_queue">Limpar</string>
@@ -165,6 +166,7 @@
     <string name="download_playlist_complete">Playlist baixada: %1$d faixas.</string>
     <string name="download_cancel">Cancelar download</string>
     <string name="download_cancelled">Download cancelado.</string>
+    <string name="download_time_limit">O Android parou os downloads por tempo demais em segundo plano. Abra o app e inicie-os de novo.</string>
     <string name="analyze_url_resolving">A resolver conteúdo…</string>
     <string name="analyze_url_preview_single">Música encontrada</string>
     <plurals name="analyze_url_preview_playlist">
@@ -235,14 +237,6 @@
     <string name="player_playlist_search_empty">Sem resultados</string>
     <string name="player_reorder_cd">Reordenar música</string>
     <string name="player_create_new_playlist">Criar nova playlist</string>
-    <string name="player_duplicates_title">Duplicados detetados</string>
-    <plurals name="player_duplicates_message">
-        <item quantity="one">%1$d música já estava numa das playlists escolhidas. Duplicar?</item>
-        <item quantity="other">%1$d músicas já estavam numa das playlists escolhidas. Duplicar?</item>
-    </plurals>
-    <string name="player_duplicates_added">Duplicados adicionados.</string>
-    <string name="player_duplicate_action">Duplicar</string>
-    <string name="player_skip_duplicates">Não duplicar</string>
     <string name="player_skip_duplicates_snack">Músicas duplicadas foram ignoradas.</string>
     <string name="player_delete_playlist_title">Excluir playlist</string>
     <string name="player_delete_playlist_message">Tem a certeza que quer excluir «%1$s»?</string>

@@ -51,7 +51,7 @@ class PlayerViewModel(app: Application) : AndroidViewModel(app) {
 
     sealed interface AddToPlaylistResult {
         data object Added : AddToPlaylistResult
-        data class AlreadyExists(val occurrences: Int) : AddToPlaylistResult
+        data object AlreadyExists : AddToPlaylistResult
     }
 
     sealed interface CreatePlaylistResult {
@@ -124,26 +124,14 @@ class PlayerViewModel(app: Application) : AndroidViewModel(app) {
         return CreatePlaylistResult.Created(id)
     }
 
-    /**
-     * Añade una pista a una playlist.
-     * - Si `allowDuplicate=false` y la canción ya existe, no se añade y se devuelve `AlreadyExists`.
-     * - Si `allowDuplicate=true`, se permite duplicado (se añade siempre).
-     */
-    fun addToPlaylist(
-        track: DeviceTrack,
-        playlistId: Long,
-        allowDuplicate: Boolean,
-    ): AddToPlaylistResult {
+    /** Añade una pista a una playlist. Si ya está, no la repite y devuelve `AlreadyExists`. */
+    fun addToPlaylist(track: DeviceTrack, playlistId: Long): AddToPlaylistResult {
         val current = _playlists.value
         val idx = current.indexOfFirst { it.id == playlistId }
         if (idx < 0) return AddToPlaylistResult.Added // playlist no encontrada: comportamiento seguro
 
         val playlist = current[idx]
-        val occurrences = playlist.songIds.count { it == track.id }
-
-        if (occurrences > 0 && !allowDuplicate) {
-            return AddToPlaylistResult.AlreadyExists(occurrences = occurrences)
-        }
+        if (track.id in playlist.songIds) return AddToPlaylistResult.AlreadyExists
 
         val newSongIds = playlist.songIds + track.id
         val updatedPlaylist = playlist.copy(songIds = newSongIds)

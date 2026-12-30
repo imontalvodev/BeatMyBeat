@@ -9,7 +9,6 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.imontalvodev.beatmybeat.R
@@ -35,19 +34,6 @@ internal fun PortadaLibraryDialogs(state: PlayerUiState, actions: PlayerActions)
                     stringResource(R.string.player_delete_confirm_message_plural, tracks.size)
                 },
             )
-        }
-    }
-    dialogs.duplicates?.let { duplicates ->
-        val count = duplicates.tracksByPlaylist.values.flatten().distinct().size
-        PortadaBibDialog(
-            title = stringResource(R.string.player_duplicates_title),
-            confirm = stringResource(R.string.player_duplicate_action),
-            onConfirm = actions.dialogs.addDuplicates,
-            dismiss = stringResource(R.string.player_skip_duplicates),
-            onDismiss = actions.dialogs.skipDuplicates,
-            onOutside = actions.dialogs.dismissDuplicates,
-        ) {
-            Text(pluralStringResource(R.plurals.player_duplicates_message, count, count))
         }
     }
     dialogs.deletePlaylistId?.let { id ->
