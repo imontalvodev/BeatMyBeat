@@ -8,7 +8,6 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
 import com.imontalvodev.beatmybeat.R
-import com.imontalvodev.beatmybeat.ui.design.ClasicoScreens
 import com.imontalvodev.beatmybeat.ui.design.DesignTheme
 import com.imontalvodev.beatmybeat.ui.design.DesignThemeInput
 import com.imontalvodev.beatmybeat.ui.theme.BeatMyBeatThemeProfile
@@ -154,9 +153,5 @@ internal val CaseteProfile = BeatMyBeatThemeProfile(
 /** Paleta fija: no depende de los temas del usuario. [ShantellSans] es la letra «escrita a mano». */
 internal fun caseteThemeProfile(): BeatMyBeatThemeProfile = CaseteProfile
 
-/**
- * Tema activo del diseño. Mientras las pantallas deleguen en el clásico se usa su tema, para que la
- * app no cambie de aspecto. Para activar el propio, sustituir el cuerpo por:
- * `DesignTheme(caseteThemeProfile(), CaseteTypography)`
- */
-internal fun caseteTheme(input: DesignThemeInput): DesignTheme = ClasicoScreens.theme(input)
+internal fun caseteTheme(input: DesignThemeInput): DesignTheme =
+    DesignTheme(caseteThemeProfile(), CaseteTypography)

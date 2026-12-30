@@ -8,7 +8,6 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
 import com.imontalvodev.beatmybeat.R
-import com.imontalvodev.beatmybeat.ui.design.ClasicoScreens
 import com.imontalvodev.beatmybeat.ui.design.DesignTheme
 import com.imontalvodev.beatmybeat.ui.design.DesignThemeInput
 import com.imontalvodev.beatmybeat.ui.theme.BeatMyBeatThemeProfile
@@ -147,9 +146,5 @@ internal val AlbumProfile = BeatMyBeatThemeProfile(
 /** Paleta fija: no depende de los temas del usuario. */
 internal fun albumThemeProfile(): BeatMyBeatThemeProfile = AlbumProfile
 
-/**
- * Tema activo del diseño. Mientras las pantallas deleguen en el clásico se usa su tema, para que la
- * app no cambie de aspecto. Para activar el propio, sustituir el cuerpo por:
- * `DesignTheme(albumThemeProfile(), AlbumTypography)`
- */
-internal fun albumTheme(input: DesignThemeInput): DesignTheme = ClasicoScreens.theme(input)
+internal fun albumTheme(input: DesignThemeInput): DesignTheme =
+    DesignTheme(albumThemeProfile(), AlbumTypography)

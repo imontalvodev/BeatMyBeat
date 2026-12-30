@@ -57,14 +57,10 @@ superpuestas se dibujan en un `Box` sobre `Library` y deben absorber los toques.
 - Lote de letras en Ajustes: llamar `actions.loadLyricsStats()` al mostrarlo.
 - Pintar con `MaterialTheme` y `currentBeatMyBeatThemeProfile()`.
 
-## Activar el tema propio
+## Tema propio
 
-Cada `*Theme.kt` ya tiene colores, tipografías y perfil, pero `portadaTheme` / `caseteTheme` /
-`albumTheme` devuelven todavía el tema clásico. Para activarlo, cambiar esa función por:
-
-- Portada: `DesignTheme(portadaThemeProfile(input), PortadaTypography)`
-- Casete: `DesignTheme(caseteThemeProfile(), CaseteTypography)`
-- Álbum: `DesignTheme(albumThemeProfile(), AlbumTypography)`
+Los tres diseños usan ya su paleta y tipografía. Las pantallas sin dibujar siguen delegando en el
+clásico, pero con los colores del diseño.
 
 Portada usa su paleta mientras el usuario no haya elegido o creado un tema
 (`SettingsUiState.usingDesignPalette`, `actions.useDesignPalette()` para volver). Casete y Álbum
@@ -87,9 +83,6 @@ Portada, sin reutilizar nombres de otro agente).
 
 Comunes (no editar): `ui/design/*.kt`, `ui/feature/**`, `ui/theme/**`, `MainActivity.kt`,
 `res/font/`, `strings.xml`, `strings_design.xml`.
-
-`PortadaTheme.kt` es de A: B y C ven los colores propios cuando A active el tema (o si se activa
-antes en la base).
 
 ## Añadir un texto
 
