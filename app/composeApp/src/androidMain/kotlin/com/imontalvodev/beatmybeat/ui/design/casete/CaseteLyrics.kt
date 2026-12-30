@@ -24,6 +24,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -151,7 +152,10 @@ private fun LyricsSheet(state: PlayerUiState, actions: PlayerActions, modifier: 
                         )
                         drawRect(CaseteColors.Paper)
                     }
-                },
+                }
+                // El papel va torcido: sin este margen el texto asoma por encima del borde al desplazarse.
+                .padding(vertical = 8.dp)
+                .clipToBounds(),
         ) {
             LyricsPage(state, actions)
         }

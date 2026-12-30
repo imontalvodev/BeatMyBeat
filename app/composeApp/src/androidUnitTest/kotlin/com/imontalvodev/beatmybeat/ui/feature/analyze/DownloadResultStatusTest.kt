@@ -6,11 +6,11 @@ import kotlin.test.assertEquals
 class DownloadResultStatusTest {
     private fun status(
         title: String = "Orilla",
-        activeTitle: String? = null,
+        activeVideoId: String? = null,
         queued: Int = 0,
         requested: Set<String> = emptySet(),
         library: Set<String> = emptySet(),
-    ) = downloadResultStatus("v1", title, "Marea Baja", activeTitle, queued, requested, library)
+    ) = downloadResultStatus("v1", title, "Marea Baja", activeVideoId, queued, requested, library)
 
     @Test
     fun `la clave ignora mayúsculas, puntuación y espacios`() {
@@ -21,13 +21,14 @@ class DownloadResultStatusTest {
     fun `la biblioteca manda sobre la descarga`() {
         assertEquals(
             DownloadResultStatus.InLibrary,
-            status(activeTitle = "Orilla", library = setOf(songMatchKey("Orilla", "Marea Baja"))),
+            status(activeVideoId = "v1", library = setOf(songMatchKey("Orilla", "Marea Baja"))),
         )
     }
 
     @Test
-    fun `la descarga activa se reconoce por el título`() {
-        assertEquals(DownloadResultStatus.Downloading, status(activeTitle = "orilla"))
+    fun `la descarga activa se reconoce por el vídeo y no por el título`() {
+        assertEquals(DownloadResultStatus.Downloading, status(activeVideoId = "v1"))
+        assertEquals(DownloadResultStatus.Queued, status(activeVideoId = "v2", queued = 1, requested = setOf("v1")))
     }
 
     @Test

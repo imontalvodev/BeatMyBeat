@@ -143,6 +143,7 @@ class SongDownloadService : Service() {
             artist = request.artist,
             phase = getString(R.string.download_processing),
             fileFraction = null,
+            videoId = request.videoId,
         )
         val result = AudioDownloader.downloadAutoToAppMusic(
             context = this,
@@ -154,7 +155,7 @@ class SongDownloadService : Service() {
             thumbnailUrl = request.thumbnailUrl,
             onProgress = { update ->
                 if (job?.isActive != false) {
-                    reportSingleProgress(request.title, request.artist, update.phase, update.fileFraction)
+                    reportSingleProgress(request, update.phase, update.fileFraction)
                 }
             },
         )
@@ -173,7 +174,7 @@ class SongDownloadService : Service() {
         var failed = 0
         val downloadedFileNames = mutableListOf<String>()
 
-        fun report(title: String, phase: String, fraction: Float?) {
+        fun report(title: String, phase: String, fraction: Float?, videoId: String = "") {
             if (job?.isActive == false) return
             DownloadProgressBus.setBatch(
                 done = downloaded,
@@ -182,6 +183,7 @@ class SongDownloadService : Service() {
                 currentTitle = title,
                 phase = phase,
                 fileFraction = fraction,
+                videoId = videoId,
             )
             updatePlaylistNotification(downloaded + failed, total, title)
         }
@@ -194,7 +196,7 @@ class SongDownloadService : Service() {
             } else {
                 queued.withMetadataFrom(fetchYouTubeSongMetadata(queued.videoId))
             }
-            report(track.title, getString(R.string.download_playlist_starting_track), null)
+            report(track.title, getString(R.string.download_playlist_starting_track), null, track.videoId)
             val result = AudioDownloader.downloadAutoToAppMusic(
                 context = this,
                 title = track.title,
@@ -203,7 +205,7 @@ class SongDownloadService : Service() {
                 format = request.format,
                 videoId = track.videoId,
                 thumbnailUrl = track.thumbnailUrl,
-                onProgress = { update -> report(track.title, update.phase, update.fileFraction) },
+                onProgress = { update -> report(track.title, update.phase, update.fileFraction, track.videoId) },
             )
             if (result.success) {
                 downloaded++
@@ -211,7 +213,7 @@ class SongDownloadService : Service() {
             } else {
                 failed++
             }
-            report(track.title, getString(R.string.download_playlist_track_done), null)
+            report(track.title, getString(R.string.download_playlist_track_done), null, track.videoId)
         }
 
         if (request.name.isNotBlank() && downloadedFileNames.isNotEmpty()) {
@@ -311,8 +313,10 @@ class SongDownloadService : Service() {
     override fun onTimeout(startId: Int, fgsType: Int) = cancelAll()
 
     @SuppressLint("MissingPermission") // notify() va tras canPostNotifications() y dentro de runCatching; lint no lo ve a través del helper.
-    private fun reportSingleProgress(title: String, artist: String, phase: String, fraction: Float?) {
-        DownloadProgressBus.setSingle(title, artist, phase, fraction)
+    private fun reportSingleProgress(request: Request.Song, phase: String, fraction: Float?) {
+        val title = request.title
+        val artist = request.artist
+        DownloadProgressBus.setSingle(title, artist, phase, fraction, request.videoId)
         if (!shouldPostProgressNotification()) return
         if (BeatMyBeatNotification.canPostNotifications(this)) {
             runCatching {

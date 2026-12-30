@@ -15,11 +15,6 @@ import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.pluralStringResource
@@ -31,14 +26,6 @@ import com.imontalvodev.beatmybeat.ui.feature.analyze.DownloadUiState
 
 @Composable
 internal fun AlbumDownload(state: DownloadUiState, actions: DownloadActions, modifier: Modifier) {
-    // Al terminar una descarga hay que volver a escanear para marcarla como «En tu biblioteca».
-    var wasDownloading by remember { mutableStateOf(false) }
-    val downloading = state.activeDownload != null
-    LaunchedEffect(downloading) {
-        if (wasDownloading && !downloading) actions.refreshLibrary()
-        wasDownloading = downloading
-    }
-
     BoxWithConstraints(modifier.fillMaxSize().imePadding()) {
         val columns = if (maxWidth < 600.dp) GridCells.Adaptive(135.dp) else GridCells.Adaptive(170.dp)
         LazyVerticalGrid(

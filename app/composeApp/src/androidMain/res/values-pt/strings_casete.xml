@@ -41,7 +41,7 @@
     <string name="casete_status_percent">A descarregar, %1$d %%</string>
     <string name="casete_queued_more">Pedidos em fila: %1$d</string>
     <string name="casete_batch_count">Música %1$d de %2$d</string>
-    <string name="casete_settings_color_note">Os temas de cor pertencem ao design Portada.</string>
+    <string name="casete_settings_color_note">Os temas de cor pertencem ao design Capa.</string>
     <string name="casete_move_earlier">Mover para antes</string>
     <string name="casete_move_later">Mover para depois</string>
     <string name="casete_use_photo">Usar a capa de %1$s</string>

@@ -3,6 +3,7 @@ package com.imontalvodev.beatmybeat.ui.feature.analyze
 import com.imontalvodev.beatmybeat.shared.download.DownloadFormat
 import android.widget.Toast
 import androidx.compose.foundation.layout.size
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -94,8 +95,6 @@ internal class DownloadActions(
     val cancelDownload: () -> Unit,
     val startLyricsBatch: () -> Unit,
     val cancelLyricsBatch: () -> Unit,
-    /** Vuelve a escanear el dispositivo (p. ej. al terminar una descarga). */
-    val refreshLibrary: () -> Unit,
 )
 
 internal class DownloadController(
@@ -134,6 +133,11 @@ internal fun rememberDownloadController(): DownloadController {
     val resources = LocalResources.current
     fun showSnack(message: String) {
         Toast.makeText(context.applicationContext, message, Toast.LENGTH_SHORT).show()
+    }
+
+    // Al entrar y al acabar cada descarga suelta o el lote: «En tu biblioteca» debe estar al día.
+    LaunchedEffect(activeDownload == null, activeDownload?.takeIf { !it.isBatch }?.videoId) {
+        playerViewModel.syncLibrary(auto = true)
     }
 
     val lyricsBatch = rememberLyricsBatch(active = mode == "lyrics", playerViewModel = playerViewModel)
@@ -244,7 +248,6 @@ internal fun rememberDownloadController(): DownloadController {
         cancelDownload = { SongDownloadService.cancelDownload(context) },
         startLyricsBatch = lyricsBatch.start,
         cancelLyricsBatch = lyricsBatch.cancel,
-        refreshLibrary = { playerViewModel.syncLibrary(auto = true) },
     )
 
     return DownloadController(state, actions)

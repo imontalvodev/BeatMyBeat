@@ -21,6 +21,8 @@ data class ActiveDownloadUiState(
     val batchTotal: Int? = null,
     val batchFailed: Int = 0,
     val isBatch: Boolean = false,
+    /** Vídeo que se está bajando: el título solo no distingue dos versiones de una canción. */
+    val videoId: String = "",
 )
 
 /**
@@ -47,6 +49,7 @@ object DownloadProgressBus {
         currentTitle: String,
         phase: String,
         fileFraction: Float?,
+        videoId: String = "",
     ) {
         _state.value = ActiveDownloadUiState(
             title = currentTitle,
@@ -56,16 +59,18 @@ object DownloadProgressBus {
             batchTotal = total,
             batchFailed = failed,
             isBatch = true,
+            videoId = videoId,
         )
     }
 
-    fun setSingle(title: String, artist: String, phase: String, fileFraction: Float?) {
+    fun setSingle(title: String, artist: String, phase: String, fileFraction: Float?, videoId: String) {
         _state.value = ActiveDownloadUiState(
             title = title,
             subtitle = artist,
             phase = phase,
             fileFraction = fileFraction,
             isBatch = false,
+            videoId = videoId,
         )
     }
 

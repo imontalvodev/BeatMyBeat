@@ -41,7 +41,7 @@
     <string name="casete_status_percent">Downloading, %1$d %%</string>
     <string name="casete_queued_more">Queued requests: %1$d</string>
     <string name="casete_batch_count">Song %1$d of %2$d</string>
-    <string name="casete_settings_color_note">Colour themes belong to the Portada design.</string>
+    <string name="casete_settings_color_note">Colour themes belong to the Cover design.</string>
     <string name="casete_move_earlier">Move earlier</string>
     <string name="casete_move_later">Move later</string>
     <string name="casete_use_photo">Use the cover of %1$s</string>

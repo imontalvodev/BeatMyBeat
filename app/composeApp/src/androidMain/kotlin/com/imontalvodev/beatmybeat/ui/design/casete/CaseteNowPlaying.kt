@@ -70,17 +70,20 @@ internal fun CaseteNowPlaying(state: PlayerUiState, actions: PlayerActions, modi
                     }
                 }
             } else {
-                Column(
-                    Modifier
-                        .weight(1f)
-                        .fillMaxWidth()
-                        .verticalScroll(rememberScrollState())
-                        .navigationBarsPadding()
-                        .padding(top = 8.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                ) {
-                    PlayerCassette(state, Modifier.padding(horizontal = 8.dp).widthIn(max = 420.dp))
-                    PlayerControls(state, actions)
+                BoxWithConstraints(Modifier.weight(1f).fillMaxWidth().navigationBarsPadding()) {
+                    // El alto sobrante se reparte entre el casete y las teclas; si falta, se desplaza.
+                    Column(
+                        Modifier
+                            .fillMaxWidth()
+                            .verticalScroll(rememberScrollState())
+                            .heightIn(min = maxHeight)
+                            .padding(vertical = 8.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.SpaceEvenly,
+                    ) {
+                        PlayerCassette(state, Modifier.padding(horizontal = 8.dp).widthIn(max = 420.dp))
+                        PlayerControls(state, actions)
+                    }
                 }
             }
         }

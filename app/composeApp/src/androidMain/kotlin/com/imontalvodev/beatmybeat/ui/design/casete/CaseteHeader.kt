@@ -72,7 +72,7 @@ internal fun <T> FolderTabs(
                     .clip(RoundedCornerShape(topStart = 8.dp, topEnd = 8.dp))
                     .background(if (isSelected) onSelectedColor else idleColor)
                     .selectable(selected = isSelected, role = Role.Tab, onClick = { onSelect(value) })
-                    .heightIn(min = if (isSelected) 48.dp else 44.dp)
+                    .heightIn(min = if (isSelected) 52.dp else 48.dp)
                     .padding(horizontal = side),
                 contentAlignment = Alignment.Center,
             ) {

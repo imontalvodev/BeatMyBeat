@@ -15,21 +15,21 @@ internal fun songMatchKey(title: String, artist: String): String {
 }
 
 /**
- * Aproximación hecha en la interfaz: el servicio solo publica el título de la descarga activa y
- * cuántas esperan, no cuáles. Por eso «en cola» son las pedidas desde esta pantalla que todavía no
+ * Aproximación hecha en la interfaz: el servicio publica la descarga activa y cuántas esperan,
+ * no cuáles. Por eso «en cola» son las pedidas desde esta pantalla que todavía no
  * están en la biblioteca mientras quede alguna petición en espera.
  */
 internal fun downloadResultStatus(
     videoId: String,
     title: String,
     artist: String,
-    activeTitle: String?,
+    activeVideoId: String?,
     queuedDownloads: Int,
     requestedVideoIds: Set<String>,
     libraryKeys: Set<String>,
 ): DownloadResultStatus = when {
     songMatchKey(title, artist) in libraryKeys -> DownloadResultStatus.InLibrary
-    activeTitle != null && activeTitle.equals(title, ignoreCase = true) -> DownloadResultStatus.Downloading
+    videoId.isNotBlank() && videoId == activeVideoId -> DownloadResultStatus.Downloading
     queuedDownloads > 0 && videoId in requestedVideoIds -> DownloadResultStatus.Queued
     else -> DownloadResultStatus.Available
 }

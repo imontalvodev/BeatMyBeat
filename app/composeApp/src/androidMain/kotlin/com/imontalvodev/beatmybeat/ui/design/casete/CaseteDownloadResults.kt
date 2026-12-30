@@ -42,7 +42,7 @@ private fun DownloadUiState.statusOf(videoId: String, title: String, artist: Str
         videoId = videoId,
         title = title,
         artist = artist,
-        activeTitle = activeDownload?.title,
+        activeVideoId = activeDownload?.videoId,
         queuedDownloads = queuedDownloads,
         requestedVideoIds = requestedVideoIds,
         libraryKeys = libraryKeys,

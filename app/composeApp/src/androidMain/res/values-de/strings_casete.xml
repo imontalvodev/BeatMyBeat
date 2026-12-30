@@ -41,7 +41,7 @@
     <string name="casete_status_percent">Wird geladen, %1$d %%</string>
     <string name="casete_queued_more">Anfragen in der Warteschlange: %1$d</string>
     <string name="casete_batch_count">Titel %1$d von %2$d</string>
-    <string name="casete_settings_color_note">Farbthemen gehören zum Design Portada.</string>
+    <string name="casete_settings_color_note">Farbthemen gehören zum Design „Cover“.</string>
     <string name="casete_move_earlier">Nach vorne verschieben</string>
     <string name="casete_move_later">Nach hinten verschieben</string>
     <string name="casete_use_photo">Cover von %1$s verwenden</string>

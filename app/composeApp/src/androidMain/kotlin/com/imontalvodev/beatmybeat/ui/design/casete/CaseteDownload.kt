@@ -10,7 +10,6 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -24,9 +23,6 @@ import com.imontalvodev.beatmybeat.ui.feature.analyze.songMatchKey
 
 @Composable
 internal fun CaseteDownload(state: DownloadUiState, actions: DownloadActions, modifier: Modifier) {
-    val idle = state.activeDownload == null
-    // Al terminar una descarga se vuelve a escanear para marcar «En tu biblioteca».
-    LaunchedEffect(idle) { if (idle && state.requestedVideoIds.isNotEmpty()) actions.refreshLibrary() }
     val libraryKeys = remember(state.libraryTracks) {
         state.libraryTracks.mapTo(HashSet()) { songMatchKey(it.title, it.artist) }
     }

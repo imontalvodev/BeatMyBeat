@@ -41,7 +41,7 @@
     <string name="casete_status_percent">Preuzima se, %1$d %%</string>
     <string name="casete_queued_more">Zahtjevi na čekanju: %1$d</string>
     <string name="casete_batch_count">Pjesma %1$d od %2$d</string>
-    <string name="casete_settings_color_note">Teme boja pripadaju dizajnu Portada.</string>
+    <string name="casete_settings_color_note">Teme boja pripadaju dizajnu Omot.</string>
     <string name="casete_move_earlier">Pomakni ranije</string>
     <string name="casete_move_later">Pomakni kasnije</string>
     <string name="casete_use_photo">Upotrijebi omot: %1$s</string>

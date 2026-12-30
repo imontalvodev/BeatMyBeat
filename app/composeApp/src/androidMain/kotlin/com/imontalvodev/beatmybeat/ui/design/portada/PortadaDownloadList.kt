@@ -137,8 +137,7 @@ private fun rememberPortadaDlStatus(
         videoId = videoId,
         title = title,
         artist = artist,
-        // El servicio solo publica el título: sin esto, otra versión de la canción parecería bajando.
-        activeTitle = state.activeDownload?.title?.takeIf { videoId in state.requestedVideoIds },
+        activeVideoId = state.activeDownload?.videoId,
         queuedDownloads = state.queuedDownloads,
         requestedVideoIds = state.requestedVideoIds,
         libraryKeys = libraryKeys,

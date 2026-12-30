@@ -25,7 +25,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -58,7 +57,6 @@ internal fun PortadaDownload(state: DownloadUiState, actions: DownloadActions, m
     val landscape = LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE
 
     // Marca como «En tu biblioteca» lo que ya se tiene, al entrar y al terminar cada descarga.
-    LaunchedEffect(state.activeDownload?.title) { actions.refreshLibrary() }
 
     val onSubmit = {
         if (state.mode == "song") {

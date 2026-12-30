@@ -58,7 +58,7 @@ private fun DownloadUiState.statusOf(
     videoId,
     title,
     artist,
-    activeDownload?.title,
+    activeDownload?.videoId,
     queuedDownloads,
     requestedVideoIds,
     libraryKeys,
