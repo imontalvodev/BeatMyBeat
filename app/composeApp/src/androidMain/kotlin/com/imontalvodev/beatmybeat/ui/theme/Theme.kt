@@ -120,6 +120,9 @@ val BeatMyBeatThemeProfile.isLight: Boolean
 @Composable
 fun BeatMyBeatTheme(
     themeProfile: BeatMyBeatThemeProfile,
+    typography: androidx.compose.material3.Typography = Typography,
+    /** False si quien llama decide los iconos de las barras del sistema. */
+    applySystemBars: Boolean = true,
     content: @Composable () -> Unit,
 ) {
     val isLight = themeProfile.isLight
@@ -169,7 +172,7 @@ fun BeatMyBeatTheme(
     // Barras del sistema: iconos oscuros sobre fondos claros (enableEdgeToEdge solo sigue el modo
     // del sistema, no el perfil elegido).
     val view = LocalView.current
-    if (!view.isInEditMode) {
+    if (applySystemBars && !view.isInEditMode) {
         SideEffect {
             val window = (view.context as? Activity)?.window ?: return@SideEffect
             val controller = WindowCompat.getInsetsController(window, view)
@@ -181,7 +184,7 @@ fun BeatMyBeatTheme(
     CompositionLocalProvider(LocalBeatMyBeatThemeProfile provides themeProfile) {
         MaterialTheme(
             colorScheme = baseScheme,
-            typography = Typography,
+            typography = typography,
             content = content,
         )
     }

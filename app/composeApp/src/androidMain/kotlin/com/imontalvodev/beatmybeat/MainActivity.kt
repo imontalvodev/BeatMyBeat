@@ -1,72 +1,56 @@
 package com.imontalvodev.beatmybeat
 
 import android.content.ComponentCallbacks2
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.calculateEndPadding
+import androidx.compose.foundation.layout.calculateStartPadding
+import androidx.compose.runtime.SideEffect
+import androidx.compose.ui.platform.LocalLayoutDirection
+import com.imontalvodev.beatmybeat.ui.design.AppDesignStore
+import com.imontalvodev.beatmybeat.ui.design.AppRoutes
+import com.imontalvodev.beatmybeat.ui.design.BarActions
+import com.imontalvodev.beatmybeat.ui.design.BarUiState
+import com.imontalvodev.beatmybeat.ui.design.DesignThemeInput
+import com.imontalvodev.beatmybeat.ui.design.LocalDesignScreens
+import com.imontalvodev.beatmybeat.ui.design.SystemBarStyle
+import com.imontalvodev.beatmybeat.ui.design.screensFor
 import android.content.Intent
 import android.net.Uri
 import android.os.Build
+import android.graphics.Color
 import android.os.Bundle
 import android.provider.DocumentsContract
 import android.view.WindowManager
 import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.LocalActivity
 import androidx.activity.compose.setContent
+import androidx.activity.SystemBarStyle as EdgeToEdgeStyle
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.animation.AnimatedContentTransitionScope
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.tween
-import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
-import androidx.compose.animation.shrinkVertically
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.navigationBars
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBars
-import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.layout.windowInsetsTopHeight
-import androidx.compose.foundation.selection.selectable
-import androidx.compose.foundation.selection.selectableGroup
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Surface
 import androidx.compose.ui.Alignment
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.runtime.saveable.rememberSaveable
 import com.imontalvodev.beatmybeat.ui.feature.splash.SplashScreen
-import com.imontalvodev.beatmybeat.ui.theme.Radius
-import com.imontalvodev.beatmybeat.ui.theme.Spacing
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Download
-import androidx.compose.material.icons.filled.LibraryMusic
-import androidx.compose.material.icons.filled.Settings
-import androidx.compose.material.icons.outlined.Download
-import androidx.compose.material.icons.outlined.LibraryMusic
-import androidx.compose.material.icons.outlined.Settings
-import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.unit.dp
 import androidx.navigation.NavBackStackEntry
 import androidx.navigation.NavGraph.Companion.findStartDestination
 import com.imontalvodev.beatmybeat.ui.theme.Motion
-import com.imontalvodev.beatmybeat.ui.theme.DownloadStatusBar
 import com.imontalvodev.beatmybeat.download.DownloadProgressBus
 import com.imontalvodev.beatmybeat.service.SongDownloadService
-import androidx.compose.foundation.layout.Column
 import androidx.compose.runtime.collectAsState
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarDuration
@@ -75,6 +59,7 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.key
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -82,7 +67,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.res.stringResource
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.annotation.RequiresApi
 import androidx.navigation.compose.NavHost
@@ -94,7 +78,6 @@ import androidx.appcompat.app.AppCompatDelegate
 import androidx.core.os.LocaleListCompat
 import com.imontalvodev.beatmybeat.playback.PlaybackServiceBinding
 import com.imontalvodev.beatmybeat.ui.feature.analyze.AnalyzeScreen
-import com.imontalvodev.beatmybeat.ui.feature.player.GlobalMiniPlayer
 import com.imontalvodev.beatmybeat.ui.feature.player.PlayerScreen
 import com.imontalvodev.beatmybeat.ui.feature.player.rememberHasActivePlayback
 import com.imontalvodev.beatmybeat.ui.feature.profile.AndroidAutoSetupScreen
@@ -144,6 +127,19 @@ class MainActivity : AppCompatActivity() {
             var profiles by remember { mutableStateOf(themeBootstrap.first) }
             var activeProfileId by remember { mutableStateOf(themeBootstrap.second) }
             val activeProfile = profiles.firstOrNull { it.id == activeProfileId } ?: profiles.first()
+            var userChoseTheme by remember { mutableStateOf(store.loadUserChoseTheme()) }
+            fun setUserChoseTheme(chosen: Boolean) {
+                userChoseTheme = chosen
+                store.saveUserChoseTheme(chosen)
+            }
+
+            val designStore = remember { AppDesignStore(this) }
+            var design by remember { mutableStateOf(designStore.load()) }
+            val screens = screensFor(design)
+            val designTheme = screens.theme(DesignThemeInput(activeProfile, userChoseTheme))
+            // Lo que el marco de la app (franja de estado, barras del sistema) sabe de la pantalla actual.
+            var chromeRoute by remember { mutableStateOf<String?>(null) }
+            var chromeImmersive by remember { mutableStateOf(false) }
 
             val storagePicker = rememberLauncherForActivityResult(
                 contract = ActivityResultContracts.OpenDocumentTree(),
@@ -161,8 +157,16 @@ class MainActivity : AppCompatActivity() {
             val snackbarHostState = remember { SnackbarHostState() }
             val scope = rememberCoroutineScope()
 
-            BeatMyBeatTheme(themeProfile = activeProfile) {
-                CompositionLocalProvider(LocalSnackbarHostState provides snackbarHostState) {
+            // Un único punto de llamada para todos los diseños: cambiar de diseño no desmonta la app.
+            BeatMyBeatTheme(
+                themeProfile = designTheme.profile,
+                typography = designTheme.typography,
+                applySystemBars = false,
+            ) {
+                CompositionLocalProvider(
+                    LocalSnackbarHostState provides snackbarHostState,
+                    LocalDesignScreens provides screens,
+                ) {
                     ReleaseUpdatePrompt()
                     UpdateDownloadStatusPrompt()
                     // Splash de marca por encima de todo hasta pulsar «Entrar» (sobrevive a rotaciones).
@@ -174,7 +178,11 @@ class MainActivity : AppCompatActivity() {
                     val navBackStackEntry by navController.currentBackStackEntryAsState()
                     val currentRoute = navBackStackEntry?.destination?.route
                     var playerImmersive by remember { mutableStateOf(false) }
-                    val showBottomBar = currentRoute in TOP_LEVEL_ROUTES && !playerImmersive
+                    val showBottomBar = currentRoute in AppRoutes.TOP_LEVEL && !playerImmersive
+                    SideEffect {
+                        chromeRoute = currentRoute
+                        chromeImmersive = playerImmersive
+                    }
 
                     fun navigateToTab(route: String) {
                         navController.navigate(route) {
@@ -188,53 +196,43 @@ class MainActivity : AppCompatActivity() {
                         modifier = Modifier.fillMaxSize(),
                         snackbarHost = { SnackbarHost(snackbarHostState) },
                         bottomBar = {
-                            Column {
-                                // Se conserva el último estado para que la barra no se vacíe
-                                // durante la animación de salida al terminar la descarga.
-                                val activeDownload by DownloadProgressBus.state.collectAsState()
-                                var lastDownload by remember { mutableStateOf(activeDownload) }
-                                if (activeDownload != null) lastDownload = activeDownload
-                                AnimatedVisibility(
-                                    // En Descargar ya hay una sección «En curso»: la barra global sería un duplicado.
-                                    visible = activeDownload != null && !playerImmersive && currentRoute != "analyze",
-                                    enter = expandVertically(tween(Motion.LAYOUT)) + fadeIn(tween(Motion.STANDARD)),
-                                    exit = shrinkVertically(tween(Motion.LAYOUT)) + fadeOut(tween(Motion.QUICK)),
-                                ) {
-                                    lastDownload?.let { download ->
-                                        DownloadStatusBar(
-                                            download = download,
-                                            onOpen = { navigateToTab("analyze") },
-                                            onCancel = { SongDownloadService.cancelDownload(this@MainActivity) },
-                                        )
-                                    }
-                                }
-                                // Biblioteca pinta su propio mini reproductor (con carátula de la biblioteca);
-                                // en el resto de pestañas se muestra este, leído del servicio.
-                                val hasPlayback = rememberHasActivePlayback()
-                                AnimatedVisibility(
-                                    visible = hasPlayback && showBottomBar && currentRoute != "player",
-                                    enter = expandVertically(tween(Motion.LAYOUT)) + fadeIn(tween(Motion.STANDARD)),
-                                    exit = shrinkVertically(tween(Motion.LAYOUT)) + fadeOut(tween(Motion.QUICK)),
-                                ) {
-                                    GlobalMiniPlayer(onOpenPlayer = { navigateToTab("player") })
-                                }
-                                AnimatedVisibility(
-                                    visible = showBottomBar,
-                                    enter = expandVertically(tween(Motion.LAYOUT)) + fadeIn(tween(Motion.STANDARD)),
-                                    exit = shrinkVertically(tween(Motion.LAYOUT)) + fadeOut(tween(Motion.QUICK)),
-                                ) {
-                                    AppNavigationBar(
-                                        currentRoute = currentRoute,
-                                        onSelect = ::navigateToTab,
-                                    )
-                                }
-                            }
+                            // Se conserva el último estado para que la barra no se vacíe
+                            // durante la animación de salida al terminar la descarga.
+                            val activeDownload by DownloadProgressBus.state.collectAsState()
+                            val queuedDownloads by DownloadProgressBus.queued.collectAsState()
+                            var lastDownload by remember { mutableStateOf(activeDownload) }
+                            if (activeDownload != null) lastDownload = activeDownload
+                            screens.BottomBar(
+                                state = BarUiState(
+                                    currentRoute = currentRoute,
+                                    showNavigation = showBottomBar,
+                                    playerImmersive = playerImmersive,
+                                    activeDownload = activeDownload,
+                                    lastDownload = lastDownload,
+                                    queuedDownloads = queuedDownloads,
+                                    hasPlayback = rememberHasActivePlayback(),
+                                ),
+                                actions = BarActions(
+                                    navigate = ::navigateToTab,
+                                    cancelDownload = { SongDownloadService.cancelDownload(this@MainActivity) },
+                                ),
+                            )
                         },
                     ) { innerPadding ->
                         NavHost(
                             navController = navController,
                             startDestination = "player",
-                            modifier = Modifier.padding(innerPadding),
+                            modifier = Modifier.padding(
+                                if (screens.drawsBehindStatusBar(currentRoute, playerImmersive)) {
+                                    PaddingValues(
+                                        start = innerPadding.calculateStartPadding(LocalLayoutDirection.current),
+                                        end = innerPadding.calculateEndPadding(LocalLayoutDirection.current),
+                                        bottom = innerPadding.calculateBottomPadding(),
+                                    )
+                                } else {
+                                    innerPadding
+                                },
+                            ),
                             // Entre pestañas: fundido (Material "fade through"). Deslizar lateralmente
                             // sugiere jerarquía, y las pestañas son hermanas.
                             enterTransition = {
@@ -270,7 +268,15 @@ class MainActivity : AppCompatActivity() {
                                     onSelectProfile = { id ->
                                         activeProfileId = id
                                         store.saveActiveProfileId(id)
+                                        setUserChoseTheme(true)
                                     },
+                                    design = design,
+                                    onSelectDesign = {
+                                        design = it
+                                        designStore.save(it)
+                                    },
+                                    userChoseTheme = userChoseTheme,
+                                    onUseDesignPalette = { setUserChoseTheme(false) },
                                     onChangeLanguage = { languageTag ->
                                         applyLanguage(languageTag)
                                         localeCompositionEpoch++
@@ -333,12 +339,14 @@ class MainActivity : AppCompatActivity() {
                                     onApplyProfile = { id ->
                                         activeProfileId = id
                                         store.saveActiveProfileId(id)
+                                        setUserChoseTheme(true)
                                     },
                                     onDeleteProfile = { id ->
                                         profiles = profiles.filterNot { it.id == id }.ifEmpty { store.defaultProfiles() }
                                         if (activeProfileId == id) {
                                             activeProfileId = profiles.first().id
                                             store.saveActiveProfileId(activeProfileId)
+                                            setUserChoseTheme(false)
                                         }
                                         store.saveProfiles(profiles)
                                     },
@@ -351,6 +359,7 @@ class MainActivity : AppCompatActivity() {
                                         store.saveProfiles(profiles)
                                         activeProfileId = profile.id
                                         store.saveActiveProfileId(profile.id)
+                                        setUserChoseTheme(true)
                                     },
                                 )
                             }
@@ -363,12 +372,14 @@ class MainActivity : AppCompatActivity() {
                                     onApplyProfile = { id ->
                                         activeProfileId = id
                                         store.saveActiveProfileId(id)
+                                        setUserChoseTheme(true)
                                     },
                                     onDeleteProfile = { id ->
                                         profiles = profiles.filterNot { it.id == id }.ifEmpty { store.defaultProfiles() }
                                         if (activeProfileId == id) {
                                             activeProfileId = profiles.first().id
                                             store.saveActiveProfileId(activeProfileId)
+                                            setUserChoseTheme(false)
                                         }
                                         store.saveProfiles(profiles)
                                     },
@@ -381,6 +392,7 @@ class MainActivity : AppCompatActivity() {
                                         store.saveProfiles(profiles)
                                         activeProfileId = profile.id
                                         store.saveActiveProfileId(profile.id)
+                                        setUserChoseTheme(true)
                                     },
                                 )
                             }
@@ -388,15 +400,15 @@ class MainActivity : AppCompatActivity() {
                     }
                         } // localeTick
                     } // PlaybackServiceBinding
-                    // Franja de la barra de estado con el tope del degradado de las pantallas
-                    // (el Scaffold pinta ahí el color del extremo opuesto y se vería un corte).
-                    Box(
+                    screens.StatusBarBackground(
+                        route = chromeRoute,
+                        playerImmersive = chromeImmersive,
                         modifier = Modifier
                             .align(Alignment.TopStart)
                             .fillMaxWidth()
-                            .windowInsetsTopHeight(WindowInsets.statusBars)
-                            .background(activeProfile.backgroundTop),
+                            .windowInsetsTopHeight(WindowInsets.statusBars),
                     )
+                    SystemBarsEffect(screens.systemBars(designTheme, chromeRoute, chromeImmersive))
                     AnimatedVisibility(
                         visible = !splashDone,
                         enter = fadeIn(tween(Motion.STANDARD)),
@@ -422,85 +434,29 @@ class MainActivity : AppCompatActivity() {
     }
 }
 
-private val TOP_LEVEL_ROUTES = setOf("player", "analyze", "profile")
-
-private fun AnimatedContentTransitionScope<NavBackStackEntry>.isTabSwitch(): Boolean =
-    initialState.destination.route in TOP_LEVEL_ROUTES && targetState.destination.route in TOP_LEVEL_ROUTES
-
-private data class NavTab(
-    val route: String,
-    val labelRes: Int,
-    val selectedIcon: ImageVector,
-    val icon: ImageVector,
-)
-
-// Orden del lienzo «Charca»: Analizar · Biblioteca · Perfil. Se arranca en Biblioteca.
-private val NAV_TABS = listOf(
-    NavTab("analyze", R.string.nav_download, Icons.Filled.Download, Icons.Outlined.Download),
-    NavTab("player", R.string.nav_player, Icons.Filled.LibraryMusic, Icons.Outlined.LibraryMusic),
-    NavTab("profile", R.string.nav_profile, Icons.Filled.Settings, Icons.Outlined.Settings),
-)
-
 /**
- * Barra de navegación «Charca»: píldora flotante con las esquinas totalmente redondeadas; la
- * pestaña activa se marca con un relleno tenue del acento y su etiqueta en negrita.
+ * Iconos de las barras del sistema según el diseño y la pantalla. Se pasa el estilo a
+ * `enableEdgeToEdge` porque este se reaplica solo al cambiar la configuración: retocar únicamente
+ * los iconos dejaba después los del modo del sistema (negros sobre un fondo oscuro).
  */
 @Composable
-private fun AppNavigationBar(
-    currentRoute: String?,
-    onSelect: (String) -> Unit,
-) {
-    val accent = MaterialTheme.colorScheme.primary
-    Surface(
-        modifier = Modifier
-            .fillMaxWidth()
-            .windowInsetsPadding(WindowInsets.navigationBars)
-            .padding(horizontal = Spacing.md, vertical = Spacing.md),
-        shape = RoundedCornerShape(Radius.pill),
-        color = MaterialTheme.colorScheme.surfaceContainerLow.copy(alpha = 0.96f),
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-        shadowElevation = 6.dp,
-    ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(6.dp)
-                .selectableGroup(),
-            horizontalArrangement = Arrangement.spacedBy(Spacing.xs),
-        ) {
-            NAV_TABS.forEach { tab ->
-                val selected = currentRoute == tab.route
-                val tint = if (selected) accent else MaterialTheme.colorScheme.onSurfaceVariant
-                Column(
-                    modifier = Modifier
-                        .weight(1f)
-                        .height(56.dp)
-                        .clip(RoundedCornerShape(Radius.pill))
-                        .background(if (selected) accent.copy(alpha = 0.16f) else Color.Transparent)
-                        .selectable(
-                            selected = selected,
-                            role = Role.Tab,
-                            onClick = { if (!selected) onSelect(tab.route) },
-                        ),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.Center,
-                ) {
-                    Icon(
-                        imageVector = if (selected) tab.selectedIcon else tab.icon,
-                        contentDescription = null,
-                        tint = tint,
-                        modifier = Modifier.size(22.dp),
-                    )
-                    Spacer(modifier = Modifier.height(3.dp))
-                    Text(
-                        text = stringResource(tab.labelRes),
-                        style = MaterialTheme.typography.labelMedium,
-                        fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
-                        color = tint,
-                        maxLines = 1,
-                    )
-                }
-            }
-        }
+private fun SystemBarsEffect(style: SystemBarStyle) {
+    val activity = LocalActivity.current as? ComponentActivity ?: return
+    LaunchedEffect(activity, style) {
+        activity.enableEdgeToEdge(
+            statusBarStyle = edgeToEdgeStyle(style.darkStatusIcons),
+            navigationBarStyle = edgeToEdgeStyle(style.darkNavigationIcons),
+        )
     }
 }
+
+private fun edgeToEdgeStyle(darkIcons: Boolean): EdgeToEdgeStyle =
+    if (darkIcons) {
+        // El segundo color solo se usa donde Android no sabe pintar iconos oscuros.
+        EdgeToEdgeStyle.light(Color.TRANSPARENT, Color.argb(0x80, 0x1b, 0x1b, 0x1b))
+    } else {
+        EdgeToEdgeStyle.dark(Color.TRANSPARENT)
+    }
+
+private fun AnimatedContentTransitionScope<NavBackStackEntry>.isTabSwitch(): Boolean =
+    initialState.destination.route in AppRoutes.TOP_LEVEL && targetState.destination.route in AppRoutes.TOP_LEVEL

@@ -1,0 +1,1 @@
+Fixed songs that failed to download at random, downloads cancelling each other (now queued), playlists that could be lost, and search errors shown as "no results".

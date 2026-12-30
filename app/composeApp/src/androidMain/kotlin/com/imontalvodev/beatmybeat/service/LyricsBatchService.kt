@@ -184,7 +184,8 @@ class LyricsBatchService : Service() {
 
     private fun startBatchForeground() {
         lastProgressNotifyElapsed = 0L
-        if (!BeatMyBeatNotification.canPostNotifications(this)) return
+        // Obligatorio aunque no haya permiso de notificaciones: tras startForegroundService,
+        // Android cierra la app si no se llama a startForeground.
         runCatching {
             startForeground(
                 BeatMyBeatNotification.LYRICS_BATCH_NOTIFICATION_ID,
@@ -217,7 +218,7 @@ class LyricsBatchService : Service() {
         batchJob?.cancel()
         batchJob = null
         LyricsProgressBus.clear()
-        runCatching { stopForeground(STOP_FOREGROUND_DETACH) }
+        runCatching { stopForeground(STOP_FOREGROUND_REMOVE) }
         if (showToast) {
             Handler(Looper.getMainLooper()).post {
                 Toast.makeText(this, getString(R.string.lyrics_batch_cancelled), Toast.LENGTH_SHORT).show()
@@ -231,9 +232,12 @@ class LyricsBatchService : Service() {
         Handler(Looper.getMainLooper()).post {
             Toast.makeText(this, toastMessage, Toast.LENGTH_LONG).show()
         }
-        runCatching { stopForeground(STOP_FOREGROUND_DETACH) }
+        runCatching { stopForeground(STOP_FOREGROUND_REMOVE) }
         stopSelf(startId)
     }
+
+    /** Android 15+: límite diario de los servicios dataSync. Si no se para, el sistema cierra la app. */
+    override fun onTimeout(startId: Int, fgsType: Int) = cancelActiveWork(startId, showToast = true)
 
     override fun onDestroy() {
         batchJob?.cancel()

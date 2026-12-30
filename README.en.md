@@ -76,6 +76,7 @@ There is no backend or middleware in this repository: older versions with a cust
 - **Player** with queue, shuffle, repeat, and “play next”
 - User-created **local playlists**
 - **Synced lyrics** (LRCLIB, lyrics.ovh) in the expanded player
+- **Three app designs** to choose from in Settings: Cover, Cassette and Album
 - Material 3 **themes** with built-in profiles and color customization
 - **Multiple UI languages** (es, en, de, pt, hr, and base resources)
 - R8-optimized **release** APK; unit tests for queue and URL parsing

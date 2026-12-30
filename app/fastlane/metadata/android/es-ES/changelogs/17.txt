@@ -1,0 +1,1 @@
+Corregidas las canciones que fallaban al descargar, las descargas que se cancelaban entre sí (ahora hay cola), playlists que podían perderse y errores de búsqueda mostrados como «sin resultados».

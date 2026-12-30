@@ -6,6 +6,37 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Added
+- **Three app designs to choose from in Settings.** *Cover* puts your artwork and photos full screen and is the new default, *Cassette* turns your library into tapes with real keys, and *Album* is light and tidy like a photo album. Switching does not stop the music.
+- Search results show what is downloading, queued or already in your library.
+
+### Changed
+- The previous interface is gone; everyone moves to *Cover*. Your songs, playlists, photos and colour themes are kept. Colour themes apply to *Cover* only.
+
+### Fixed
+- Rotating the phone no longer closes the player, the queue or the lyrics.
+- Rotating the phone (or changing its text size) right after opening the app no longer loses the restored song and its queue.
+
+## [1.5.2] — 2026-12-30
+
+### Fixed
+- **Songs failing to download at random.** YouTube sometimes cuts off an audio link partway through (HTTP 403). BeatMyBeat now asks for a new link and tries again, up to five times, instead of giving up.
+- **Downloading a second song cancelled the first one.** Downloads now wait in a queue.
+- **The update progress bar got stuck** until you left the app and came back. It now moves on to "Install" by itself. The update to 1.5.2 is still done by the old version, so you may see it stick one last time.
+- **Search without a connection said "no results".** It now shows a connection error. Changing tabs during a search no longer shows a false error either.
+- **Playlists could be lost** when audio permission was missing, or right after downloading a playlist.
+- **Deleting several songs** now asks once on Android 11 and later, and only reports success when they were really deleted.
+- **Downloads without notification permission** start correctly.
+- The lyrics download notification no longer stays stuck, and very long song titles no longer break saving.
+
+### Changed
+- Removed unused code, imports and translations.
+
+## [1.5.1] — 2026-12-21
+
+### Fixed
+- **YouTube downloads and search.** Updated NewPipe Extractor from 0.27.1 to 0.27.2 to keep up with YouTube changes. No other changes.
+
 ## [1.5] — 2026-11-30
 
 ### Added

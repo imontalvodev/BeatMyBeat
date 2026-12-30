@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="portada_rep_lyrics">Letra</string>
+    <string name="portada_rep_back">Volver al reproductor</string>
+    <string name="portada_rep_on">Activado</string>
+    <string name="portada_rep_off">Desactivado</string>
+    <string name="portada_rep_repeat_all">Toda la lista</string>
+    <string name="portada_rep_timer_end_short">Fin canción</string>
+    <string name="portada_rep_line_only">Resaltado solo por líneas</string>
+    <string name="portada_rep_pitch_down">Bajar tono</string>
+    <string name="portada_rep_pitch_up">Subir tono</string>
+    <string name="portada_rep_speed_down">Bajar velocidad</string>
+    <string name="portada_rep_speed_up">Subir velocidad</string>
+    <string name="portada_rep_seek_line">Saltar a esta línea</string>
+    <string name="portada_rep_move_up">Subir en la cola</string>
+    <string name="portada_rep_move_down">Bajar en la cola</string>
+    <string name="portada_rep_queue_shuffled">En orden aleatorio</string>
+</resources>

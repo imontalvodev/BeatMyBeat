@@ -147,7 +147,21 @@ fun safeFileBaseName(title: String, fallback: String = "track"): String =
         .trim()
         .trimEnd('.')
         .take(150)
+        .takeUtf8Bytes(MAX_BASE_NAME_BYTES)
+        .trim()
         .ifBlank { fallback }
+
+/** 255 bytes es el máximo por nombre; se deja margen para sufijos como ".source.webm.part". */
+private const val MAX_BASE_NAME_BYTES = 200
+
+/** Prefijo más largo que cabe en [maxBytes] en UTF-8, sin partir pares sustitutos (emojis). */
+private fun String.takeUtf8Bytes(maxBytes: Int): String {
+    var end = length
+    while (end > 0 && substring(0, end).encodeToByteArray().size > maxBytes) {
+        end -= if (end >= 2 && this[end - 1].isLowSurrogate() && this[end - 2].isHighSurrogate()) 2 else 1
+    }
+    return substring(0, end)
+}
 
 /**
  * Nombre del fichero descargado: "Artista - Título". Solo con el título, dos canciones distintas

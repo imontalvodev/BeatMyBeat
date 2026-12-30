@@ -103,6 +103,16 @@ class DownloadPlanningTest {
         assertEquals(150, safeFileBaseName("x".repeat(400)).length)
     }
 
+    /** Los sistemas de archivos limitan el nombre a 255 bytes, no a 255 caracteres. */
+    @Test
+    fun longNonLatinFileNamesFitInTheFileSystemLimit() {
+        listOf("가".repeat(150), "я".repeat(150), "🎵".repeat(100)).forEach { title ->
+            val name = safeFileBaseName(title)
+            assertTrue("$name.source.webm.part".encodeToByteArray().size <= 255, "demasiado largo: ${title.take(2)}")
+            assertFalse('\uFFFD' in name.encodeToByteArray().decodeToString(), "carácter partido")
+        }
+    }
+
     @Test
     fun downloadFileNameIncludesArtist() {
         assertEquals("Coldplay - Yellow", downloadFileBaseName("Yellow", "Coldplay"))
