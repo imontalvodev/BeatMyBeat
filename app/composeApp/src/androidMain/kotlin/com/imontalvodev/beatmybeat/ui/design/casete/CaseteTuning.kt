@@ -10,6 +10,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.imontalvodev.beatmybeat.R
@@ -27,7 +28,7 @@ internal fun KaraokeFaders(lyrics: LyricsState, actions: LyricsActions, modifier
     val pitchRange = KaraokeTuning.MAX_SEMITONES - KaraokeTuning.MIN_SEMITONES
     val speedRange = PlaybackService.MAX_PLAYBACK_SPEED - PlaybackService.MIN_PLAYBACK_SPEED
     val pitch = KaraokeTuning.semitoneLabel(lyrics.karaokePitchSemitones)
-    val speed = String.format(java.util.Locale.getDefault(), "%.2f×", lyrics.karaokeSpeed)
+    val speed = String.format(LocalConfiguration.current.locales[0], "%.2f×", lyrics.karaokeSpeed)
     Column(modifier) {
         Row(horizontalArrangement = Arrangement.spacedBy(28.dp)) {
             Tuner(

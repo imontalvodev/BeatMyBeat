@@ -2,6 +2,7 @@ package com.imontalvodev.beatmybeat.ui.design.casete
 
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
@@ -156,7 +157,8 @@ private fun SelectionMark(selected: Boolean) {
             modifier = Modifier
                 .size(26.dp)
                 .clip(RoundedCornerShape(4.dp))
-                .background(if (selected) CaseteColors.Paper else CaseteColors.Black.copy(alpha = 0.35f)),
+                .background(if (selected) CaseteColors.Paper else CaseteColors.Black.copy(alpha = 0.35f))
+                .border(2.dp, CaseteColors.Paper, RoundedCornerShape(4.dp)),
             contentAlignment = Alignment.Center,
         ) {
             if (selected) {

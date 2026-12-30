@@ -242,36 +242,35 @@ private fun SelectionHeader(state: PlayerUiState, actions: PlayerActions) {
         )
         SelectionMenu(state, actions)
     }
-    DialogLikeRow {
-        CaseteKey(
+    Row(
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        SelectionKey(
             label = stringResource(R.string.player_select_all),
             onClick = actions.selection.selectAll,
             enabled = selected < state.library.visibleTracks.size,
-            height = 48.dp,
-            travel = 4.dp,
-            shadow = CaseteColors.Brown.copy(alpha = 0.45f),
-            labelSize = 16.sp,
-            modifier = Modifier.widthIn(min = 112.dp, max = 220.dp),
+            modifier = Modifier.weight(1f),
         )
-        CaseteKey(
+        SelectionKey(
             label = stringResource(R.string.player_action_queue),
             onClick = actions.selection.queue,
             enabled = selected > 0,
-            height = 48.dp,
-            travel = 4.dp,
-            shadow = CaseteColors.Brown.copy(alpha = 0.45f),
-            labelSize = 16.sp,
-            modifier = Modifier.widthIn(min = 112.dp, max = 220.dp),
+            modifier = Modifier.weight(1f),
         )
     }
 }
 
 @Composable
-private fun DialogLikeRow(content: @Composable () -> Unit) {
-    androidx.compose.foundation.layout.FlowRow(
-        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
-        horizontalArrangement = Arrangement.spacedBy(10.dp),
-    ) {
-        content()
-    }
+private fun SelectionKey(label: String, onClick: () -> Unit, enabled: Boolean, modifier: Modifier) {
+    CaseteKey(
+        label = label,
+        onClick = onClick,
+        enabled = enabled,
+        height = 48.dp,
+        travel = 4.dp,
+        shadow = CaseteColors.Brown.copy(alpha = 0.45f),
+        labelSize = 16.sp,
+        modifier = modifier,
+    )
 }

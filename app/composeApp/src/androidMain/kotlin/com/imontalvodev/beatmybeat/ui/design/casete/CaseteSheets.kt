@@ -1,5 +1,6 @@
 package com.imontalvodev.beatmybeat.ui.design.casete
 
+import android.os.Build
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -62,6 +63,24 @@ internal fun CaseteFullScreen(
                 android.view.WindowManager.LayoutParams.MATCH_PARENT,
             )
             window.setDimAmount(0f)
+            // Sin esto la ventana del diálogo empieza bajo la barra de estado y queda una franja negra.
+            window.setBackgroundDrawableResource(android.R.color.transparent)
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                val attributes = window.attributes
+                if (attributes.fitInsetsTypes != 0) {
+                    attributes.fitInsetsTypes = 0
+                    window.attributes = attributes
+                }
+            } else {
+                window.addFlags(android.view.WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN)
+            }
+            // El tema de diálogo pinta las barras de negro; deben verse los colores de la pantalla.
+            @Suppress("DEPRECATION")
+            run {
+                window.statusBarColor = android.graphics.Color.TRANSPARENT
+                window.navigationBarColor = android.graphics.Color.TRANSPARENT
+            }
+            WindowCompat.setDecorFitsSystemWindows(window, false)
             WindowCompat.getInsetsController(window, view).apply {
                 isAppearanceLightStatusBars = darkStatusIcons
                 isAppearanceLightNavigationBars = darkNavigationIcons
