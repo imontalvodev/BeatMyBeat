@@ -56,7 +56,7 @@ internal fun PortadaPlaylistPhotoPicker(state: PlayerUiState, actions: PlayerAct
     var allCovers by remember { mutableStateOf(false) }
     val screenHeight = LocalConfiguration.current.screenHeightDp.dp
 
-    PortadaBibFullScreenDialog(onDismiss = actions.playlists.closePhotoPicker) {
+    PortadaBibFullScreen(onDismiss = actions.playlists.closePhotoPicker) {
         Column(Modifier.fillMaxSize().background(portadaBibSheetColor())) {
             Box(Modifier.fillMaxWidth().weight(1f).clipToBounds()) {
                 PortadaBibPlaylistCover(playlist, tracksById, 390.dp, Modifier.fillMaxSize())

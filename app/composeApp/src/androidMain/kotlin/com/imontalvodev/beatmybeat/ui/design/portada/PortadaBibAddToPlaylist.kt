@@ -55,7 +55,7 @@ internal fun PortadaAddToPlaylist(state: PlayerUiState, actions: PlayerActions) 
     } else {
         playlists.filter { it.name.contains(add.searchQuery, ignoreCase = true) }
     }
-    PortadaBibFullScreenDialog(onDismiss = actions.addToPlaylist.close) {
+    PortadaBibFullScreen(onDismiss = actions.addToPlaylist.close) {
         val scheme = MaterialTheme.colorScheme
         Column(
             Modifier
