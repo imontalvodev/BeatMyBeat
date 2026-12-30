@@ -1,4 +1,18 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- Textos propios de este diseño. -->
+    <string name="portada_rep_lyrics">Letra</string>
+    <string name="portada_rep_back">Voltar ao leitor</string>
+    <string name="portada_rep_on">Ativado</string>
+    <string name="portada_rep_off">Desativado</string>
+    <string name="portada_rep_repeat_all">Lista inteira</string>
+    <string name="portada_rep_timer_end_short">Fim da música</string>
+    <string name="portada_rep_line_only">Realce apenas por linhas</string>
+    <string name="portada_rep_pitch_down">Baixar o tom</string>
+    <string name="portada_rep_pitch_up">Subir o tom</string>
+    <string name="portada_rep_speed_down">Diminuir a velocidade</string>
+    <string name="portada_rep_speed_up">Aumentar a velocidade</string>
+    <string name="portada_rep_seek_line">Saltar para esta linha</string>
+    <string name="portada_rep_move_up">Subir na fila</string>
+    <string name="portada_rep_move_down">Descer na fila</string>
+    <string name="portada_rep_queue_shuffled">Em ordem aleatória</string>
 </resources>

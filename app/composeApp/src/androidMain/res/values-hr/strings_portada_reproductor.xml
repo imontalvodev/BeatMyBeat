@@ -1,4 +1,18 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- Textos propios de este diseño. -->
+    <string name="portada_rep_lyrics">Tekst pjesme</string>
+    <string name="portada_rep_back">Natrag na reproduktor</string>
+    <string name="portada_rep_on">Uključeno</string>
+    <string name="portada_rep_off">Isključeno</string>
+    <string name="portada_rep_repeat_all">Cijeli popis</string>
+    <string name="portada_rep_timer_end_short">Kraj pjesme</string>
+    <string name="portada_rep_line_only">Isticanje samo po retcima</string>
+    <string name="portada_rep_pitch_down">Snizi ton</string>
+    <string name="portada_rep_pitch_up">Povisi ton</string>
+    <string name="portada_rep_speed_down">Uspori</string>
+    <string name="portada_rep_speed_up">Ubrzaj</string>
+    <string name="portada_rep_seek_line">Skoči na ovaj redak</string>
+    <string name="portada_rep_move_up">Pomakni gore u redu čekanja</string>
+    <string name="portada_rep_move_down">Pomakni dolje u redu čekanja</string>
+    <string name="portada_rep_queue_shuffled">Nasumičnim redoslijedom</string>
 </resources>

@@ -1,4 +1,18 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- Textos propios de este diseño. -->
+    <string name="portada_rep_lyrics">Lyrics</string>
+    <string name="portada_rep_back">Back to the player</string>
+    <string name="portada_rep_on">On</string>
+    <string name="portada_rep_off">Off</string>
+    <string name="portada_rep_repeat_all">Whole list</string>
+    <string name="portada_rep_timer_end_short">Song end</string>
+    <string name="portada_rep_line_only">Highlighting by line only</string>
+    <string name="portada_rep_pitch_down">Lower pitch</string>
+    <string name="portada_rep_pitch_up">Raise pitch</string>
+    <string name="portada_rep_speed_down">Slow down</string>
+    <string name="portada_rep_speed_up">Speed up</string>
+    <string name="portada_rep_seek_line">Jump to this line</string>
+    <string name="portada_rep_move_up">Move up in the queue</string>
+    <string name="portada_rep_move_down">Move down in the queue</string>
+    <string name="portada_rep_queue_shuffled">In shuffled order</string>
 </resources>
