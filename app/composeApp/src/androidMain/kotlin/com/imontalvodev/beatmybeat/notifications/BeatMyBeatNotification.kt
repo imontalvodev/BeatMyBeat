@@ -1,6 +1,7 @@
 package com.imontalvodev.beatmybeat.notifications
 
 import android.annotation.SuppressLint
+import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
@@ -91,15 +92,19 @@ object BeatMyBeatNotification {
         context: Context,
         title: String,
         subtitle: String,
-    ) = NotificationCompat.Builder(context, CHANNEL_DOWNLOAD)
-        .setSmallIcon(R.drawable.ic_stat_logo)
-        .setContentTitle(title)
-        .setContentText(subtitle)
-        .setContentIntent(baseContentIntent(context))
-        .setOngoing(true)
-        .setOnlyAlertOnce(true)
-        .setProgress(0, 0, true) // indeterminate
-        .build()
+    ): Notification {
+        // startForeground con un canal inexistente cierra la app: nunca se da por creado.
+        ensureChannels(context)
+        return NotificationCompat.Builder(context, CHANNEL_DOWNLOAD)
+            .setSmallIcon(R.drawable.ic_stat_logo)
+            .setContentTitle(title)
+            .setContentText(subtitle)
+            .setContentIntent(baseContentIntent(context))
+            .setOngoing(true)
+            .setOnlyAlertOnce(true)
+            .setProgress(0, 0, true) // indeterminate
+            .build()
+    }
 
     @SuppressLint("MissingPermission") // notify() va tras canPostNotifications() y dentro de runCatching; lint no lo ve a través del helper.
     fun showDownloadCompleted(
@@ -152,10 +157,6 @@ object BeatMyBeatNotification {
         runCatching { nm.notify(notificationId, notification) }
     }
 
-    fun cancelDownloadNotification(context: Context, notificationId: Int = DOWNLOAD_NOTIFICATION_ID) {
-        runCatching { NotificationManagerCompat.from(context).cancel(notificationId) }
-    }
-
     @SuppressLint("MissingPermission") // notify() va tras canPostNotifications() y dentro de runCatching; lint no lo ve a través del helper.
     fun showUpdateReadyToInstall(
         context: Context,
@@ -178,38 +179,4 @@ object BeatMyBeatNotification {
             .build()
         runCatching { NotificationManagerCompat.from(context).notify(notificationId, notification) }
     }
-
-    @SuppressLint("MissingPermission") // notify() va tras canPostNotifications() y dentro de runCatching; lint no lo ve a través del helper.
-    fun showPlaybackOngoing(
-        context: Context,
-        title: String,
-        subtitle: String,
-        notificationId: Int = PLAYBACK_NOTIFICATION_ID,
-    ) {
-        ensureChannels(context)
-        if (!canPostNotifications(context)) return
-        val nm = NotificationManagerCompat.from(context)
-
-        val notification = buildPlaybackNotification(
-            context = context,
-            title = title,
-            subtitle = subtitle,
-        )
-
-        runCatching { nm.notify(notificationId, notification) }
-    }
-
-    fun buildPlaybackNotification(
-        context: Context,
-        title: String,
-        subtitle: String,
-    ) = NotificationCompat.Builder(context, CHANNEL_PLAYBACK)
-        .setSmallIcon(R.drawable.ic_stat_logo)
-        .setContentTitle(title)
-        .setContentText(subtitle)
-        .setContentIntent(baseContentIntent(context))
-        .setOngoing(true)
-        .setOnlyAlertOnce(true)
-        .build()
 }
-

@@ -1,7 +1,6 @@
 package com.imontalvodev.beatmybeat.ui.network
 
 import com.imontalvodev.beatmybeat.shared.lyrics.ERROR_INSTRUMENTAL
-import com.imontalvodev.beatmybeat.shared.lyrics.LrcLine
 import com.imontalvodev.beatmybeat.shared.lyrics.LrcParser
 import com.imontalvodev.beatmybeat.shared.lyrics.LyricsResponse
 import android.content.Context
@@ -51,9 +50,6 @@ data class LyricsCacheEntry(
         message = null,
     )
 
-    /** Líneas parseadas listas para karaoke (cuando se implemente en UI). */
-    fun parsedSyncedLines(): List<LrcLine> =
-        syncedLrc?.let { LrcParser.parse(it) }.orEmpty()
 }
 
 object LyricsCache {
@@ -62,9 +58,6 @@ object LyricsCache {
     /** Compatibilidad: solo texto plano. */
     fun get(context: Context, title: String, artist: String): String? =
         getEntry(context, title, artist)?.displayPlain()?.takeIf { it.isNotBlank() }
-
-    fun getSyncedLrc(context: Context, title: String, artist: String): String? =
-        getEntry(context, title, artist)?.syncedLrc?.takeIf { it.isNotBlank() }
 
     fun getEntry(context: Context, title: String, artist: String): LyricsCacheEntry? {
         val jsonFile = jsonFileFor(context, title, artist)

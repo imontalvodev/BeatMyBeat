@@ -6,8 +6,6 @@ import android.app.Service
 import android.content.Context
 import android.content.Intent
 import android.os.IBinder
-import android.os.Handler
-import android.os.Looper
 import android.os.SystemClock
 import android.widget.Toast
 import androidx.core.app.NotificationManagerCompat
@@ -17,184 +15,212 @@ import com.imontalvodev.beatmybeat.download.DownloadProgressBus
 import com.imontalvodev.beatmybeat.notifications.BeatMyBeatNotification
 import com.imontalvodev.beatmybeat.ui.network.AudioDownloader
 import com.imontalvodev.beatmybeat.ui.network.fetchYouTubeSongMetadata
-import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import org.json.JSONArray
 import org.json.JSONObject
 
 /**
  * Descargas en segundo plano (canción o playlist). Sobrevive a cambios de pantalla
  * porque el trabajo vive en este servicio, no en el [rememberCoroutineScope] de Compose.
+ *
+ * Las peticiones se atienden de una en una y por orden: pedir otra canción mientras hay una
+ * descarga en marcha la pone en cola en vez de cancelar la actual.
  */
 class SongDownloadService : Service() {
-    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    private sealed interface Request {
+        val format: DownloadFormat
 
-    /** @Volatile: leído/escrito desde el hilo que llama a [launchDownload]/[cancelActiveWork] y
-     * desde el propio hilo de la corrutina (Dispatchers.IO), garantiza visibilidad entre ambos. */
-    @Volatile
+        data class Song(
+            val title: String,
+            val artist: String,
+            val album: String,
+            val videoId: String,
+            val thumbnailUrl: String,
+            override val format: DownloadFormat,
+        ) : Request
+
+        data class Playlist(
+            val name: String,
+            val tracks: List<QueuedTrack>,
+            override val format: DownloadFormat,
+        ) : Request
+    }
+
+    /** Cola y [downloadJob] se tocan solo desde el hilo principal; la red y el disco van a IO. */
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+    private val pending = ArrayDeque<Request>()
     private var downloadJob: Job? = null
+    private var cleanup: Job? = null
+    private var lastStartId = 0
     private var lastProgressNotifyElapsed = 0L
+
+    override fun onCreate() {
+        super.onCreate()
+        val appContext = applicationContext
+        // La primera descarga espera a que esto termine antes de crear su carpeta.
+        cleanup = scope.launch(Dispatchers.IO) { AudioDownloader.clearStaleWork(appContext) }
+    }
 
     override fun onBind(intent: Intent?): IBinder? = null
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        lastStartId = startId
         when (intent?.action) {
-            ACTION_CANCEL -> {
-                cancelActiveWork(startId, showToast = true)
-                return START_NOT_STICKY
-            }
-            ACTION_DOWNLOAD_SINGLE -> handleSingleDownload(intent, startId)
-            ACTION_DOWNLOAD_PLAYLIST -> handlePlaylistDownload(intent, startId)
-            else -> stopSelf(startId)
+            ACTION_CANCEL -> cancelAll()
+            ACTION_DOWNLOAD_SINGLE -> enqueue(songRequest(intent))
+            ACTION_DOWNLOAD_PLAYLIST -> enqueue(playlistRequest(intent))
+            else -> if (downloadJob == null) stopSelf(startId)
         }
         return START_NOT_STICKY
     }
 
-    private fun handleSingleDownload(intent: Intent, startId: Int) {
-        val title = intent.getStringExtra(EXTRA_TITLE).orEmpty()
-        val artist = intent.getStringExtra(EXTRA_ARTIST).orEmpty()
-        val album = intent.getStringExtra(EXTRA_ALBUM).orEmpty()
-        val videoId = intent.getStringExtra(EXTRA_VIDEO_ID).orEmpty()
-        val thumbnailUrl = intent.getStringExtra(EXTRA_THUMBNAIL_URL).orEmpty()
-        val format = DownloadFormat.fromId(intent.getStringExtra(EXTRA_FORMAT))
+    private fun songRequest(intent: Intent) = Request.Song(
+        title = intent.getStringExtra(EXTRA_TITLE).orEmpty(),
+        artist = intent.getStringExtra(EXTRA_ARTIST).orEmpty(),
+        album = intent.getStringExtra(EXTRA_ALBUM).orEmpty(),
+        videoId = intent.getStringExtra(EXTRA_VIDEO_ID).orEmpty(),
+        thumbnailUrl = intent.getStringExtra(EXTRA_THUMBNAIL_URL).orEmpty(),
+        format = DownloadFormat.fromId(intent.getStringExtra(EXTRA_FORMAT)),
+    )
 
-        startDownloadForeground(title.ifBlank { getString(R.string.download_song_title) })
+    private fun playlistRequest(intent: Intent) = Request.Playlist(
+        name = intent.getStringExtra(EXTRA_PLAYLIST_NAME).orEmpty().trim(),
+        tracks = parseQueuedTracks(intent.getStringExtra(EXTRA_TRACKS_JSON)),
+        format = DownloadFormat.fromId(intent.getStringExtra(EXTRA_FORMAT)),
+    )
 
-        launchDownload(startId) {
-            DownloadProgressBus.setSingle(
-                title = title,
-                artist = artist,
-                phase = getString(R.string.download_processing),
-                fileFraction = null,
-            )
-            val result = try {
-                AudioDownloader.downloadAutoToAppMusic(
-                    context = this@SongDownloadService,
-                    title = title,
-                    artist = artist,
-                    album = album,
-                    format = format,
-                    videoId = videoId,
-                    thumbnailUrl = thumbnailUrl,
-                    onProgress = { update ->
-                        if (downloadJob?.isActive != true) return@downloadAutoToAppMusic
-                        reportSingleProgress(title, artist, update.phase, update.fileFraction)
-                    },
-                )
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                null
+    private fun enqueue(request: Request) {
+        // Cada startForegroundService exige su startForeground, aunque ya haya otra en marcha.
+        startDownloadForeground(headline(request))
+        pending.addLast(request)
+        DownloadProgressBus.setQueued(pending.size)
+        if (downloadJob == null) startNext()
+    }
+
+    private fun headline(request: Request) = when (request) {
+        is Request.Song -> request.title.ifBlank { getString(R.string.download_song_title) }
+        is Request.Playlist -> getString(R.string.download_progress_playlist_headline)
+    }
+
+    private fun startNext() {
+        val request = pending.removeFirstOrNull()
+        DownloadProgressBus.setQueued(pending.size)
+        if (request == null) {
+            // DETACH: la notificación de «completada» o «fallida» se queda a la vista.
+            runCatching { stopForeground(STOP_FOREGROUND_DETACH) }
+            // Con el id: si ya hay otra petición de camino, el servicio sigue vivo para atenderla.
+            stopSelf(lastStartId)
+            return
+        }
+        downloadJob = scope.launch {
+            val message = withContext(Dispatchers.IO) {
+                cleanup?.join()
+                when (request) {
+                    is Request.Song -> downloadSong(request)
+                    is Request.Playlist -> downloadPlaylist(request)
+                }
             }
-            finishDownload(
-                startId = startId,
-                toastMessage = when {
-                    result == null -> getString(R.string.download_song_error)
-                    result.success -> getString(
-                        R.string.download_song_success,
-                        format.label,
-                        result.fileName ?: title,
-                    )
-                    else -> result.error?.let { AudioDownloader.errorMessage(this@SongDownloadService, it, format) }
-                        ?: getString(R.string.download_song_failed)
-                },
-            )
+            // Si se canceló, withContext ya ha lanzado y esto no se ejecuta.
+            DownloadProgressBus.clear()
+            showToast(message)
+            downloadJob = null
+            startNext()
         }
     }
 
-    private fun handlePlaylistDownload(intent: Intent, startId: Int) {
-        val tracks = parseQueuedTracks(intent.getStringExtra(EXTRA_TRACKS_JSON))
-        if (tracks.isEmpty()) {
-            stopSelf(startId)
-            return
-        }
-        val format = DownloadFormat.fromId(intent.getStringExtra(EXTRA_FORMAT))
-        val playlistName = intent.getStringExtra(EXTRA_PLAYLIST_NAME).orEmpty().trim()
-        val total = tracks.size
-
-        startDownloadForeground(getString(R.string.download_progress_playlist_headline))
-
-        launchDownload(startId) {
-            var downloaded = 0
-            var failed = 0
-            val downloadedFileNames = mutableListOf<String>()
-            DownloadProgressBus.setBatch(
-                done = 0,
-                total = total,
-                failed = 0,
-                currentTitle = "",
-                phase = getString(R.string.download_playlist_preparing),
-                fileFraction = null,
-            )
-            updatePlaylistNotification(0, total, "")
-
-            for (track in tracks) {
-                if (downloadJob?.isActive != true) break
-                val videoId = track.videoId
-                val metadata = if (track.title.isNotBlank()) track else track.withMetadataFrom(fetchYouTubeSongMetadata(videoId))
-                DownloadProgressBus.setBatch(
-                    done = downloaded,
-                    total = total,
-                    failed = failed,
-                    currentTitle = metadata.title,
-                    phase = getString(R.string.download_playlist_starting_track),
-                    fileFraction = null,
-                )
-                updatePlaylistNotification(downloaded + failed, total, metadata.title)
-
-                val single = AudioDownloader.downloadAutoToAppMusic(
-                    context = this@SongDownloadService,
-                    title = metadata.title,
-                    artist = metadata.artist,
-                    album = metadata.album,
-                    format = format,
-                    videoId = videoId,
-                    thumbnailUrl = metadata.thumbnailUrl,
-                    onProgress = { update ->
-                        if (downloadJob?.isActive != true) return@downloadAutoToAppMusic
-                        DownloadProgressBus.setBatch(
-                            done = downloaded,
-                            total = total,
-                            failed = failed,
-                            currentTitle = metadata.title,
-                            phase = update.phase,
-                            fileFraction = update.fileFraction,
-                        )
-                        updatePlaylistNotification(downloaded + failed, total, metadata.title)
-                    },
-                )
-                if (single.success) {
-                    downloaded++
-                    single.fileName?.let { downloadedFileNames.add(it) }
-                } else {
-                    failed++
+    private suspend fun downloadSong(request: Request.Song): String {
+        val job = currentCoroutineContext()[Job]
+        DownloadProgressBus.setSingle(
+            title = request.title,
+            artist = request.artist,
+            phase = getString(R.string.download_processing),
+            fileFraction = null,
+        )
+        val result = AudioDownloader.downloadAutoToAppMusic(
+            context = this,
+            title = request.title,
+            artist = request.artist,
+            album = request.album,
+            format = request.format,
+            videoId = request.videoId,
+            thumbnailUrl = request.thumbnailUrl,
+            onProgress = { update ->
+                if (job?.isActive != false) {
+                    reportSingleProgress(request.title, request.artist, update.phase, update.fileFraction)
                 }
-                DownloadProgressBus.setBatch(
-                    done = downloaded,
-                    total = total,
-                    failed = failed,
-                    currentTitle = metadata.title,
-                    phase = getString(R.string.download_playlist_track_done),
-                    fileFraction = 1f,
-                )
-            }
+            },
+        )
+        return if (result.success) {
+            getString(R.string.download_song_success, request.format.label, result.fileName ?: request.title)
+        } else {
+            result.error?.let { AudioDownloader.errorMessage(this, it, request.format) }
+                ?: getString(R.string.download_song_failed)
+        }
+    }
 
-            if (playlistName.isNotBlank() && downloadedFileNames.isNotEmpty()) {
-                createAutoPlaylist(playlistName, downloadedFileNames)
-            }
+    private suspend fun downloadPlaylist(request: Request.Playlist): String {
+        val job = currentCoroutineContext()[Job]
+        val total = request.tracks.size
+        var downloaded = 0
+        var failed = 0
+        val downloadedFileNames = mutableListOf<String>()
 
-            val toastMessage = when {
-                downloaded <= 0 -> getString(R.string.download_playlist_none)
-                failed > 0 -> getString(R.string.download_playlist_partial, downloaded, total, failed)
-                else -> getString(R.string.download_playlist_complete, downloaded)
+        fun report(title: String, phase: String, fraction: Float?) {
+            if (job?.isActive == false) return
+            DownloadProgressBus.setBatch(
+                done = downloaded,
+                total = total,
+                failed = failed,
+                currentTitle = title,
+                phase = phase,
+                fileFraction = fraction,
+            )
+            updatePlaylistNotification(downloaded + failed, total, title)
+        }
+
+        report("", getString(R.string.download_playlist_preparing), null)
+        for (queued in request.tracks) {
+            currentCoroutineContext().ensureActive()
+            val track = if (queued.title.isNotBlank()) {
+                queued
+            } else {
+                queued.withMetadataFrom(fetchYouTubeSongMetadata(queued.videoId))
             }
-            finishDownload(startId, toastMessage)
+            report(track.title, getString(R.string.download_playlist_starting_track), null)
+            val result = AudioDownloader.downloadAutoToAppMusic(
+                context = this,
+                title = track.title,
+                artist = track.artist,
+                album = track.album,
+                format = request.format,
+                videoId = track.videoId,
+                thumbnailUrl = track.thumbnailUrl,
+                onProgress = { update -> report(track.title, update.phase, update.fileFraction) },
+            )
+            if (result.success) {
+                downloaded++
+                result.fileName?.let { downloadedFileNames.add(it) }
+            } else {
+                failed++
+            }
+            report(track.title, getString(R.string.download_playlist_track_done), null)
+        }
+
+        if (request.name.isNotBlank() && downloadedFileNames.isNotEmpty()) {
+            createAutoPlaylist(request.name, downloadedFileNames)
+        }
+        return when {
+            downloaded <= 0 -> getString(R.string.download_playlist_none)
+            failed > 0 -> getString(R.string.download_playlist_partial, downloaded, total, failed)
+            else -> getString(R.string.download_playlist_complete, downloaded)
         }
     }
 
@@ -265,39 +291,24 @@ class SongDownloadService : Service() {
         prefs.edit().putString("playlists_json", root.toString()).apply()
     }
 
-    private fun launchDownload(startId: Int, block: suspend () -> Unit) {
-        downloadJob?.cancel()
-        // LAZY: el cuerpo no arranca hasta job.start(), llamado DESPUÉS de asignar el campo.
-        // Sin esto, la corrutina podía completarse (y ejecutar su `finally`) en otro hilo antes
-        // de que `downloadJob = job` fuera visible en el hilo que llama, dejando el campo
-        // apuntando a un job obsoleto en vez de a null tras un fallo muy rápido.
-        val job = scope.launch(start = CoroutineStart.LAZY) {
-            try {
-                block()
-            } catch (_: CancellationException) {
-                // Cancelación por el usuario (ACTION_CANCEL) o por una descarga nueva.
-            } finally {
-                if (downloadJob === this.coroutineContext[Job]) {
-                    downloadJob = null
-                }
-            }
-        }
-        downloadJob = job
-        job.start()
-    }
-
-    private fun cancelActiveWork(startId: Int, showToast: Boolean) {
+    /** Cancela la descarga en marcha y vacía la cola. */
+    private fun cancelAll() {
+        pending.clear()
+        DownloadProgressBus.setQueued(0)
         downloadJob?.cancel()
         downloadJob = null
         DownloadProgressBus.clear()
-        runCatching { stopForeground(STOP_FOREGROUND_DETACH) }
-        if (showToast) {
-            Handler(Looper.getMainLooper()).post {
-                Toast.makeText(this, getString(R.string.download_cancelled), Toast.LENGTH_SHORT).show()
-            }
-        }
-        stopSelf(startId)
+        runCatching { stopForeground(STOP_FOREGROUND_REMOVE) }
+        showToast(getString(R.string.download_cancelled))
+        stopSelf(lastStartId)
     }
+
+    private fun showToast(message: String) {
+        Toast.makeText(this, message, Toast.LENGTH_SHORT).show()
+    }
+
+    /** Android 15+: límite diario de los servicios dataSync. Si no se para, el sistema cierra la app. */
+    override fun onTimeout(startId: Int, fgsType: Int) = cancelAll()
 
     @SuppressLint("MissingPermission") // notify() va tras canPostNotifications() y dentro de runCatching; lint no lo ve a través del helper.
     private fun reportSingleProgress(title: String, artist: String, phase: String, fraction: Float?) {
@@ -342,7 +353,8 @@ class SongDownloadService : Service() {
 
     private fun startDownloadForeground(title: String) {
         lastProgressNotifyElapsed = 0L
-        if (!BeatMyBeatNotification.canPostNotifications(this)) return
+        // Obligatorio aunque no haya permiso de notificaciones: tras startForegroundService,
+        // Android cierra la app si no se llama a startForeground.
         runCatching {
             startForeground(
                 BeatMyBeatNotification.DOWNLOAD_NOTIFICATION_ID,
@@ -355,18 +367,7 @@ class SongDownloadService : Service() {
         }
     }
 
-    private fun finishDownload(startId: Int, toastMessage: String) {
-        DownloadProgressBus.clear()
-        Handler(Looper.getMainLooper()).post {
-            Toast.makeText(this, toastMessage, Toast.LENGTH_SHORT).show()
-        }
-        runCatching { stopForeground(STOP_FOREGROUND_DETACH) }
-        stopSelf(startId)
-    }
-
     override fun onDestroy() {
-        downloadJob?.cancel()
-        downloadJob = null
         scope.cancel()
         super.onDestroy()
     }

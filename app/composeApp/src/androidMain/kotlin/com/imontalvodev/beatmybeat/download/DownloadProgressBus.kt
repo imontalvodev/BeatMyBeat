@@ -31,6 +31,15 @@ object DownloadProgressBus {
     private val _state = MutableStateFlow<ActiveDownloadUiState?>(null)
     val state: StateFlow<ActiveDownloadUiState?> = _state.asStateFlow()
 
+    private val _queued = MutableStateFlow(0)
+
+    /** Peticiones que esperan a que termine la descarga en curso. */
+    val queued: StateFlow<Int> = _queued.asStateFlow()
+
+    fun setQueued(count: Int) {
+        _queued.value = count
+    }
+
     fun setBatch(
         done: Int,
         total: Int,

@@ -55,9 +55,6 @@ object Radius {
  */
 object Motion {
 
-    /** Pulsaciones y retroalimentación táctil. */
-    const val INSTANT = 100
-
     /** Respuesta inmediata a una acción, y salidas. Lo que desaparece no se hace esperar. */
     const val QUICK = 180
 
@@ -93,13 +90,6 @@ object CharcaColors {
         get() = if (currentBeatMyBeatThemeProfile().isLight) amberOnLight else amberOnDark
 
     val onAmber = Color(0xFF1A1203)
-
-    val amberContainer: Color
-        @Composable
-        get() = amber.copy(alpha = 0.16f)
-
-    /** Etiquetas y líneas de letra por llegar (≈5,5:1 sobre la superficie oscura). */
-    val faint = Color(0xFF7C939B)
 }
 
 /**
@@ -154,11 +144,6 @@ object AppText {
     val kicker: TextStyle
         @Composable @ReadOnlyComposable
         get() = MaterialTheme.typography.labelMedium.copy(letterSpacing = 1.2.sp)
-
-    /** Línea de letra sincronizada (grande, Bricolage). */
-    val lyricLine: TextStyle
-        @Composable @ReadOnlyComposable
-        get() = MaterialTheme.typography.headlineSmall.copy(fontSize = 27.sp, lineHeight = 32.sp)
 
     /** Datos secundarios: duración, contadores, estados. */
     val meta: TextStyle

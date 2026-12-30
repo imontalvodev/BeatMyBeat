@@ -16,6 +16,7 @@ import com.imontalvodev.beatmybeat.shared.download.TrackTags
 import com.imontalvodev.beatmybeat.shared.download.buildFfmpegArguments
 import com.imontalvodev.beatmybeat.shared.download.chooseSourceStream
 import com.imontalvodev.beatmybeat.shared.download.downloadInRanges
+import com.imontalvodev.beatmybeat.shared.download.downloadWithFreshSources
 import com.imontalvodev.beatmybeat.shared.download.downloadFileBaseName
 import com.imontalvodev.beatmybeat.ui.storage.StorageSettings
 import kotlinx.coroutines.CancellationException
@@ -29,6 +30,7 @@ import org.json.JSONObject
 import java.io.File
 import java.io.FileOutputStream
 import java.io.IOException
+import java.util.UUID
 import kotlin.coroutines.coroutineContext
 
 object AudioDownloader {
@@ -43,6 +45,13 @@ object AudioDownloader {
         val fileName: String?,
         val error: DownloadError? = null,
     )
+
+    private fun workRoot(context: Context) = File(context.cacheDir, ".music_tmp")
+
+    /** Borra restos de descargas que el sistema mató a medias. Solo sin descargas en marcha. */
+    fun clearStaleWork(context: Context) {
+        workRoot(context).deleteRecursively()
+    }
 
     private val downloadClient: OkHttpClient by lazy {
         AppHttpClient.withTimeouts(connectSeconds = 20, readSeconds = 30)
@@ -65,9 +74,10 @@ object AudioDownloader {
         val safeTitle = title.trim()
         val safeArtist = artist.trim()
         val safeAlbum = album.trim()
-        val workDir = File(context.cacheDir, ".music_tmp").apply { mkdirs() }
+        // Carpeta propia por descarga: una cancelada que aún está terminando no puede pisar ni
+        // borrar los temporales de la siguiente, aunque sea la misma canción.
+        val workDir = File(workRoot(context), UUID.randomUUID().toString()).apply { mkdirs() }
         val baseName = downloadFileBaseName(safeTitle, safeArtist)
-        val scratch = mutableListOf<File>()
 
         BeatMyBeatNotification.showDownloadInProgress(
             context,
@@ -80,28 +90,15 @@ object AudioDownloader {
             report(context.getString(R.string.download_phase_searching))
             val resolvedVideoId = videoId.takeIf { it.length == 11 } ?: findVideoId(safeTitle, safeArtist, safeAlbum)
 
-            report(context.getString(R.string.download_phase_resolving))
-            val media = NewPipeStreamExtractor.extract(resolvedVideoId)
-            val stream = chooseSourceStream(media.streams, format)
-                ?: throw DownloadException(DownloadError.NoAudio)
-            Logger.d(TAG, "source codec=${stream.codec} ${stream.bitrateKbps}kbps video=${stream.isVideo} → $format")
-
-            val sourceFile = File(workDir, "$baseName.source.${stream.containerExtension}").also { scratch += it }
-            report(context.getString(R.string.download_phase_downloading, 0), 0f)
-            downloadStream(stream, sourceFile) { written, total ->
-                if (total > 0) {
-                    val pct = (written * 100 / total).toInt().coerceIn(0, 99)
-                    report(context.getString(R.string.download_phase_downloading, pct), pct / 100f)
-                }
-            }
+            val (sourceFile, stream, durationSeconds) = fetchSource(context, resolvedVideoId, format, workDir, ::report)
 
             coroutineContext.ensureActive()
             report(context.getString(R.string.download_phase_converting, format.label), 1f)
             val artwork = fetchArtwork(resolvedVideoId, thumbnailUrl)
             val coverFile = artwork?.let { bytes ->
-                File(workDir, "$baseName.cover.jpg").also { it.writeBytes(bytes); scratch += it }
+                File(workDir, "cover.jpg").also { it.writeBytes(bytes) }
             }
-            val outFile = File(workDir, "$baseName.${format.extension}").also { scratch += it }
+            val outFile = File(workDir, "$baseName.${format.extension}")
             val tags = TrackTags(
                 title = safeTitle.ifBlank { "Track" },
                 artist = safeArtist.ifBlank { "Unknown artist" },
@@ -111,7 +108,6 @@ object AudioDownloader {
             sourceFile.delete()
 
             val metaFile = writeSidecar(outFile, tags, thumbnailUrlFor(resolvedVideoId), artwork)
-                ?.also { scratch += it }
 
             coroutineContext.ensureActive()
             report(context.getString(R.string.download_phase_saving), 1f)
@@ -137,7 +133,7 @@ object AudioDownloader {
                             album = safeAlbum,
                             // Con la duración LRCLIB puede usar sus endpoints exactos (get/get-cached),
                             // que aciertan mucho más que la búsqueda libre.
-                            durationMs = media.durationSeconds * 1000L,
+                            durationMs = durationSeconds * 1000L,
                         ),
                     )
                 }.onFailure { if (it is CancellationException) throw it }
@@ -150,7 +146,6 @@ object AudioDownloader {
             )
             DownloadResult(success = true, fileName = savedName)
         } catch (e: CancellationException) {
-            BeatMyBeatNotification.cancelDownloadNotification(context)
             throw e
         } catch (e: Throwable) {
             val error = (e as? DownloadException)?.error ?: DownloadError.Unknown
@@ -162,7 +157,7 @@ object AudioDownloader {
             )
             DownloadResult(success = false, fileName = null, error = error)
         } finally {
-            scratch.forEach { it.delete() }
+            workDir.deleteRecursively()
         }
     }
 
@@ -195,21 +190,37 @@ object AudioDownloader {
         return first?.videoId ?: throw DownloadException(DownloadError.VideoNotFound)
     }
 
-    private suspend fun downloadStream(
-        stream: SourceStream,
-        target: File,
-        onProgress: (Long, Long) -> Unit,
-    ) {
-        val known = stream.contentLength.takeIf { it > 0 } ?: probeLength(stream.url)
-        val result = FileOutputStream(target).use { out ->
-            downloadInRanges(
-                knownLength = known,
-                fetchChunk = { start, end -> fetchChunk(stream.url, start, end) },
-                write = out::write,
-                onProgress = onProgress,
-                backoff = { attempt -> delay(500L * attempt * attempt) },
-                beforeChunk = { coroutineContext.ensureActive() },
-            )
+    private data class DownloadedSource(val file: File, val stream: SourceStream, val durationSeconds: Long)
+
+    /**
+     * Extrae y descarga el audio original. YouTube rechaza con 403 parte de las URL que él mismo
+     * acaba de dar, así que en ese caso se vuelve a extraer y se empieza con la URL nueva.
+     */
+    private suspend fun fetchSource(
+        context: Context,
+        videoId: String,
+        format: DownloadFormat,
+        workDir: File,
+        report: (phase: String, fraction: Float?) -> Unit,
+    ): DownloadedSource {
+        var source: DownloadedSource? = null
+        val result = downloadWithFreshSources(backoff = { attempt -> delay(700L * attempt) }) { attempt ->
+            coroutineContext.ensureActive()
+            report(context.getString(R.string.download_phase_resolving), null)
+            val media = NewPipeStreamExtractor.extract(videoId)
+            val stream = chooseSourceStream(media.streams, format)
+                ?: throw DownloadException(DownloadError.NoAudio)
+            Logger.d(TAG, "source #$attempt codec=${stream.codec} ${stream.bitrateKbps}kbps video=${stream.isVideo} → $format")
+            val file = File(workDir, "source.${stream.containerExtension}")
+            source = DownloadedSource(file, stream, media.durationSeconds)
+
+            report(context.getString(R.string.download_phase_downloading, 0), 0f)
+            downloadStream(stream, file) { written, total ->
+                if (total > 0) {
+                    val pct = (written * 100 / total).toInt().coerceIn(0, 99)
+                    report(context.getString(R.string.download_phase_downloading, pct), pct / 100f)
+                }
+            }
         }
         when (result) {
             is RangedDownloadResult.Completed -> {
@@ -218,8 +229,29 @@ object AudioDownloader {
             }
             is RangedDownloadResult.Incomplete -> {
                 Logger.w(TAG, "incomplete ${result.bytesWritten}/${result.expected}: ${result.reason}")
-                throw DownloadException(DownloadError.Incomplete)
+                throw DownloadException(
+                    if (result.sourceRejected) DownloadError.BotCheck else DownloadError.Incomplete,
+                )
             }
+        }
+        return checkNotNull(source)
+    }
+
+    private suspend fun downloadStream(
+        stream: SourceStream,
+        target: File,
+        onProgress: (Long, Long) -> Unit,
+    ): RangedDownloadResult {
+        val known = stream.contentLength.takeIf { it > 0 } ?: probeLength(stream.url)
+        return FileOutputStream(target).use { out ->
+            downloadInRanges(
+                knownLength = known,
+                fetchChunk = { start, end -> fetchChunk(stream.url, start, end) },
+                write = out::write,
+                onProgress = onProgress,
+                backoff = { attempt -> delay(500L * attempt * attempt) },
+                beforeChunk = { coroutineContext.ensureActive() },
+            )
         }
     }
 

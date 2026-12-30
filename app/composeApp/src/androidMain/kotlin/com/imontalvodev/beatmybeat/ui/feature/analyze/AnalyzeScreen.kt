@@ -16,7 +16,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Link
@@ -26,8 +25,6 @@ import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.PrimaryTabRow
-import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -54,12 +51,9 @@ import coil.compose.AsyncImage
 import coil.request.ImageRequest
 import com.imontalvodev.beatmybeat.R
 import com.imontalvodev.beatmybeat.core.Logger
-import com.imontalvodev.beatmybeat.ui.network.AudioDownloader
 import com.imontalvodev.beatmybeat.ui.network.SongSuggestion
 import com.imontalvodev.beatmybeat.ui.network.YouTubeSearchClient
 import com.imontalvodev.beatmybeat.ui.network.YouTubeSearchSource
-import com.imontalvodev.beatmybeat.ui.network.YouTubeSongMetadata
-import com.imontalvodev.beatmybeat.shared.lyrics.cleanArtistForLyrics
 import com.imontalvodev.beatmybeat.service.SongDownloadService
 import com.imontalvodev.beatmybeat.ui.theme.AppText
 import com.imontalvodev.beatmybeat.ui.theme.Radius
@@ -91,8 +85,6 @@ import com.imontalvodev.beatmybeat.shared.youtube.ParsedYouTubeInput
 import com.imontalvodev.beatmybeat.shared.youtube.parseYouTubeInput
 import androidx.compose.material.icons.outlined.Download
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.graphics.Color
-import androidx.compose.material3.HorizontalDivider
 import com.imontalvodev.beatmybeat.download.DownloadProgressBus
 import com.imontalvodev.beatmybeat.download.LyricsLibraryStats
 import com.imontalvodev.beatmybeat.download.LyricsLibraryStatsCalculator
@@ -101,11 +93,14 @@ import com.imontalvodev.beatmybeat.service.LyricsBatchService
 import com.imontalvodev.beatmybeat.ui.feature.player.PlayerViewModel
 import com.imontalvodev.beatmybeat.ui.theme.ActiveLyricsBatchProgressSection
 import com.imontalvodev.beatmybeat.ui.network.fetchYouTubeSongMetadata
+import android.content.res.Resources
 import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import com.imontalvodev.beatmybeat.ui.network.YouTubeSearchResult
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Job
 import androidx.lifecycle.viewmodel.compose.viewModel
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.async
-import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 @OptIn(ExperimentalLayoutApi::class)
@@ -132,9 +127,6 @@ fun AnalyzeScreen(
     var suggestionError by form.suggestionError
     var suggestions by form.suggestions
     var selectedSuggestion by form.selectedSuggestion
-    var downloadingSuggestion by form.downloadingSuggestion
-    var downloadError by form.downloadError
-    var songDownloadInfo by form.songDownloadInfo
     var urlInputError by form.urlInputError
     var selectedFormat by form.selectedFormat
     var urlResolving by form.urlResolving
@@ -143,7 +135,7 @@ fun AnalyzeScreen(
     var urlPreviewError by form.urlPreviewError
 
     val activeDownload by DownloadProgressBus.state.collectAsState()
-    val downloadInProgress = activeDownload != null
+    val queuedDownloads by DownloadProgressBus.queued.collectAsState()
     val activeLyricsBatch by LyricsProgressBus.state.collectAsState()
     val lyricsBatchInProgress = activeLyricsBatch != null
 
@@ -201,7 +193,7 @@ fun AnalyzeScreen(
                                 ((activeDownload?.batchTotal ?: 1) - (activeDownload?.batchDone ?: 0)).coerceAtLeast(1)
                             } else {
                                 1
-                            },
+                            } + queuedDownloads,
                         )
                     }
                 },
@@ -210,11 +202,6 @@ fun AnalyzeScreen(
             val tabUrl = stringResource(R.string.analyze_tab_url)
             val tabSong = stringResource(R.string.analyze_tab_song)
             val tabLyrics = stringResource(R.string.analyze_tab_lyrics)
-            val selectedTabIndex = when (mode) {
-                "url" -> 0
-                "song" -> 1
-                else -> 2
-            }
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -405,12 +392,11 @@ fun AnalyzeScreen(
                     } else {
                     PrimaryButton(
                         text = when {
-                            downloadInProgress -> stringResource(R.string.analyze_cta_downloading)
                             mode == "song" -> stringResource(R.string.analyze_cta_song)
                             urlResolving -> stringResource(R.string.analyze_url_resolving)
                             else -> stringResource(R.string.analyze_cta_url)
                         },
-                        enabled = !downloadInProgress && !urlResolving,
+                        enabled = !urlResolving && !searchingSuggestions,
                         onClick = {
                             focusManager.clearFocus()
                             keyboardController?.hide()
@@ -418,127 +404,10 @@ fun AnalyzeScreen(
                                 if (songTitle.isBlank() && songArtist.isBlank() && songAlbum.isBlank()) {
                                     showSnack(resources.getString(R.string.analyze_song_input_required))
                                 } else {
-                                    scope.launch {
-                                        searchingSuggestions = true
-                                        suggestionError = null
-                                        suggestions = emptyList()
-                                        try {
-                                            val searchQuery = listOf(songTitle, songArtist, songAlbum)
-                                                .map { it.trim() }
-                                                .filter { it.isNotBlank() }
-                                                .joinToString(" ")
-                                            val results = withContext(Dispatchers.IO) {
-                                                YouTubeSearchClient.search(searchQuery, limit = 10)
-                                            }
-                                            if (results.isNotEmpty()) {
-                                                suggestions = results.map { r ->
-                                                    val identity = when (r.source) {
-                                                        YouTubeSearchSource.YOUTUBE_MUSIC ->
-                                                            TrackIdentity(r.title, r.channel, r.album)
-                                                        YouTubeSearchSource.YOUTUBE ->
-                                                            parseYouTubeVideoTitle(r.title, r.channel)
-                                                    }
-                                                    SongSuggestion(
-                                                        title = identity.title,
-                                                        artist = identity.artist,
-                                                        album = identity.album,
-                                                        videoId = r.videoId,
-                                                        thumbnailUrl = r.thumbnailUrl,
-                                                        durationText = r.durationText,
-                                                        source = r.source,
-                                                    )
-                                                }
-                                            } else {
-                                                suggestionError =
-                                                    resources.getString(R.string.analyze_no_results)
-                                            }
-                                        } catch (e: Exception) {
-                                            suggestionError =
-                                                resources.getString(R.string.analyze_connection_error)
-                                        } finally {
-                                            searchingSuggestions = false
-                                        }
-                                    }
+                                    form.searchSongs(resources)
                                 }
                             } else {
-                                val normalizedUrl = urlInput.trim()
-                                if (normalizedUrl.isBlank()) {
-                                    urlInputError =
-                                        resources.getString(R.string.analyze_playlist_url_required)
-                                    showSnack(resources.getString(R.string.analyze_playlist_url_required))
-                                } else {
-                                    when (val parsed = parseYouTubeInput(normalizedUrl)) {
-                                        is ParsedYouTubeInput.Invalid -> {
-                                            urlInputError = resources.getString(
-                                                when (parsed.reason) {
-                                                    InvalidReason.Format -> R.string.analyze_url_invalid_format
-                                                    InvalidReason.HostNotAllowed -> R.string.analyze_url_host_not_allowed
-                                                    InvalidReason.Unsupported -> R.string.analyze_url_invalid_generic
-                                                },
-                                            )
-                                        }
-                                        is ParsedYouTubeInput.PlaylistOrAlbum -> {
-                                            scope.launch {
-                                                urlResolving = true
-                                                urlPreviewError = null
-                                                urlPreviewTracks = emptyList()
-                                                urlPreviewTitle = ""
-                                                try {
-                                                    val info = withContext(Dispatchers.IO) {
-                                                        YouTubeSearchClient.fetchPlaylistInfo(parsed.listId, limit = 200)
-                                                    }
-                                                    if (info.entries.isEmpty()) {
-                                                        urlPreviewError =
-                                                            resources.getString(R.string.analyze_playlist_resolve_empty)
-                                                    } else {
-                                                        urlPreviewTitle = info.title.ifBlank { "Playlist" }
-                                                        urlPreviewTracks = info.entries.map { e ->
-                                                            PreviewTrack(
-                                                                videoId = e.videoId,
-                                                                title = e.title,
-                                                                artist = e.artist,
-                                                                thumbnailUrl = e.thumbnailUrl,
-                                                                album = e.album,
-                                                            )
-                                                        }
-                                                    }
-                                                } catch (_: Exception) {
-                                                    urlPreviewError =
-                                                        resources.getString(R.string.analyze_playlist_resolve_failed)
-                                                } finally {
-                                                    urlResolving = false
-                                                }
-                                            }
-                                        }
-                                        is ParsedYouTubeInput.SingleSong -> {
-                                            scope.launch {
-                                                urlResolving = true
-                                                urlPreviewError = null
-                                                urlPreviewTracks = emptyList()
-                                                urlPreviewTitle = ""
-                                                try {
-                                                    val meta = withContext(Dispatchers.IO) {
-                                                        fetchYouTubeSongMetadata(parsed.videoId)
-                                                    }
-                                                    urlPreviewTitle = resources.getString(R.string.analyze_url_preview_single)
-                                                    urlPreviewTracks = listOf(
-                                                        PreviewTrack(
-                                                            videoId = parsed.videoId,
-                                                            title = meta.title,
-                                                            artist = meta.artist,
-                                                            thumbnailUrl = meta.thumbnailUrl,
-                                                        )
-                                                    )
-                                                } catch (_: Exception) {
-                                                    urlPreviewError =
-                                                        resources.getString(R.string.analyze_connection_error)
-                                                } finally {
-                                                    urlResolving = false
-                                                }
-                                            }
-                                        }
-                                    }
-                                }
+                                form.resolveUrl(resources)
                             }
                         },
                         modifier = Modifier.fillMaxWidth(),
@@ -550,15 +419,6 @@ fun AnalyzeScreen(
                         ActiveLyricsBatchProgressSection(
                             batch = activeLyricsBatch!!,
                             onCancel = { LyricsBatchService.cancelBatch(context) },
-                        )
-                    }
-
-                    if (activeDownload == null && songDownloadInfo != null) {
-                        Spacer(modifier = Modifier.height(12.dp))
-                        Text(
-                            text = songDownloadInfo!!,
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.8f),
                         )
                     }
 
@@ -579,7 +439,6 @@ fun AnalyzeScreen(
                                 UrlPreviewSection(
                                     title = urlPreviewTitle,
                                     tracks = urlPreviewTracks,
-                                    downloadEnabled = !downloadInProgress,
                                     onDownloadAll = {
                                         if (urlPreviewTracks.size == 1) {
                                             val t = urlPreviewTracks[0]
@@ -649,7 +508,7 @@ fun AnalyzeScreen(
                                         Card(
                                             modifier = Modifier
                                                 .fillMaxWidth()
-                                                .clickable(enabled = !downloadingSuggestion) {
+                                                .clickable {
                                                     selectedSuggestion = suggestion
                                                 },
                                             shape = RoundedCornerShape(Radius.md),
@@ -735,74 +594,38 @@ fun AnalyzeScreen(
     if (selectedSuggestion != null) {
         val suggestion = selectedSuggestion!!
         AlertDialog(
-            onDismissRequest = {
-                if (!downloadingSuggestion) selectedSuggestion = null
-            },
+            onDismissRequest = { selectedSuggestion = null },
             title = { Text(stringResource(R.string.analyze_download_dialog_title)) },
             text = {
-                Column {
-                    Text(
-                        stringResource(
-                            R.string.analyze_download_dialog_message,
-                            suggestion.title,
-                            suggestion.artist,
-                        ),
-                    )
-                    if (downloadError != null) {
-                        Spacer(modifier = Modifier.height(8.dp))
-                        Text(
-                            text = downloadError!!,
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.error,
-                        )
-                    }
-                }
+                Text(
+                    stringResource(
+                        R.string.analyze_download_dialog_message,
+                        suggestion.title,
+                        suggestion.artist,
+                    ),
+                )
             },
             confirmButton = {
                 TextButton(
-                    enabled = !downloadingSuggestion,
                     onClick = {
-                        scope.launch {
-                            downloadingSuggestion = true
-                            downloadError = null
-                            try {
-                                SongDownloadService.enqueueDownload(
-                                    context = context,
-                                    title = suggestion.title,
-                                    artist = suggestion.artist,
-                                    album = suggestion.album.ifBlank { songAlbum.trim() },
-                                    videoId = suggestion.videoId,
-                                    thumbnailUrl = suggestion.thumbnailUrl,
-                                    format = selectedFormat,
-                                )
-                                selectedSuggestion = null
-                                songDownloadInfo = resources.getString(R.string.download_started_background)
-                            } catch (e: Exception) {
-                                Logger.e("AnalyzeScreen", "Download crash: ${e.javaClass.simpleName}: ${e.message}", e)
-                                downloadError = resources.getString(
-                                    R.string.analyze_download_error,
-                                    e.javaClass.simpleName,
-                                )
-                            } finally {
-                                downloadingSuggestion = false
-                            }
-                        }
+                        SongDownloadService.enqueueDownload(
+                            context = context,
+                            title = suggestion.title,
+                            artist = suggestion.artist,
+                            album = suggestion.album.ifBlank { songAlbum.trim() },
+                            videoId = suggestion.videoId,
+                            thumbnailUrl = suggestion.thumbnailUrl,
+                            format = selectedFormat,
+                        )
+                        selectedSuggestion = null
+                        showSnack(resources.getString(R.string.download_started_background))
                     },
                 ) {
-                    Text(
-                        if (downloadingSuggestion) {
-                            stringResource(R.string.analyze_downloading_button)
-                        } else {
-                            stringResource(R.string.analyze_download_confirm)
-                        },
-                    )
+                    Text(stringResource(R.string.analyze_download_confirm))
                 }
             },
             dismissButton = {
-                TextButton(
-                    enabled = !downloadingSuggestion,
-                    onClick = { selectedSuggestion = null },
-                ) {
+                TextButton(onClick = { selectedSuggestion = null }) {
                     Text(stringResource(R.string.common_cancel))
                 }
             },
@@ -822,7 +645,6 @@ internal data class PreviewTrack(
 private fun UrlPreviewSection(
     title: String,
     tracks: List<PreviewTrack>,
-    downloadEnabled: Boolean,
     onDownloadAll: () -> Unit,
     onDownloadSingle: (PreviewTrack) -> Unit,
 ) {
@@ -879,7 +701,6 @@ private fun UrlPreviewSection(
             } else {
                 stringResource(R.string.analyze_url_download_all, tracks.size)
             },
-            enabled = downloadEnabled,
             onClick = onDownloadAll,
             modifier = Modifier.fillMaxWidth(),
         )
@@ -891,7 +712,7 @@ private fun UrlPreviewSection(
                 modifier = Modifier
                     .fillMaxWidth()
                     .clip(RoundedCornerShape(Radius.md))
-                    .clickable(enabled = downloadEnabled) { onDownloadSingle(track) }
+                    .clickable { onDownloadSingle(track) }
                     .padding(vertical = Spacing.sm, horizontal = Spacing.xs),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(Spacing.md),
@@ -919,8 +740,7 @@ private fun UrlPreviewSection(
                 Icon(
                     imageVector = Icons.Outlined.Download,
                     contentDescription = null,
-                    tint = if (downloadEnabled) MaterialTheme.colorScheme.primary
-                    else MaterialTheme.colorScheme.onSurfaceVariant,
+                    tint = MaterialTheme.colorScheme.primary,
                 )
             }
         }
@@ -974,12 +794,6 @@ private fun SuggestionThumbnail(url: String, contentDescription: String) {
     }
 }
 
-/**
- * Intenta separar "Artista - Título" del nombre del vídeo de YouTube.
- * Si no hay separador claro, usa el nombre del canal como artista y el título tal cual.
- * También elimina sufijos comunes como "(Official Audio)", "[Lyrics]", etc.
- */
-
 /** Estado del formulario de Descargar que debe sobrevivir al cambio de pestaña. */
 internal class AnalyzeFormState : ViewModel() {
     val mode = mutableStateOf("url")
@@ -991,15 +805,121 @@ internal class AnalyzeFormState : ViewModel() {
     val suggestionError = mutableStateOf<String?>(null)
     val suggestions = mutableStateOf<List<SongSuggestion>>(emptyList())
     val selectedSuggestion = mutableStateOf<SongSuggestion?>(null)
-    val downloadingSuggestion = mutableStateOf(false)
-    val downloadError = mutableStateOf<String?>(null)
-    val songDownloadInfo = mutableStateOf<String?>(null)
     val urlInputError = mutableStateOf<String?>(null)
     val selectedFormat = mutableStateOf(DownloadFormat.MP3)
     val urlResolving = mutableStateOf(false)
     val urlPreviewTitle = mutableStateOf("")
     val urlPreviewTracks = mutableStateOf<List<PreviewTrack>>(emptyList())
     val urlPreviewError = mutableStateOf<String?>(null)
+
+    private var searchJob: Job? = null
+    private var resolveJob: Job? = null
+
+    /**
+     * Las peticiones viven aquí y no en el scope de la pantalla: al cambiar de pestaña a media
+     * búsqueda, ese scope se cancelaba y al volver aparecía un falso «Error de conexión».
+     */
+    fun searchSongs(resources: Resources) {
+        val query = listOf(songTitle.value, songArtist.value, songAlbum.value)
+            .map { it.trim() }
+            .filter { it.isNotBlank() }
+            .joinToString(" ")
+        searchJob?.cancel()
+        searchJob = viewModelScope.launch {
+            searchingSuggestions.value = true
+            suggestionError.value = null
+            suggestions.value = emptyList()
+            try {
+                val results = withContext(Dispatchers.IO) { YouTubeSearchClient.search(query, limit = 10) }
+                suggestions.value = results.map { it.toSuggestion() }
+                if (results.isEmpty()) suggestionError.value = resources.getString(R.string.analyze_no_results)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Logger.w("AnalyzeScreen", "search failed: ${e.message}")
+                suggestionError.value = resources.getString(R.string.analyze_connection_error)
+            }
+            searchingSuggestions.value = false
+        }
+    }
+
+    fun resolveUrl(resources: Resources) {
+        val input = urlInput.value.trim()
+        if (input.isBlank()) {
+            urlInputError.value = resources.getString(R.string.analyze_playlist_url_required)
+            return
+        }
+        when (val parsed = parseYouTubeInput(input)) {
+            is ParsedYouTubeInput.Invalid -> {
+                urlInputError.value = resources.getString(
+                    when (parsed.reason) {
+                        InvalidReason.Format -> R.string.analyze_url_invalid_format
+                        InvalidReason.HostNotAllowed -> R.string.analyze_url_host_not_allowed
+                        InvalidReason.Unsupported -> R.string.analyze_url_invalid_generic
+                    },
+                )
+            }
+            is ParsedYouTubeInput.PlaylistOrAlbum -> loadPreview(
+                errorText = resources.getString(R.string.analyze_playlist_resolve_failed),
+                emptyText = resources.getString(R.string.analyze_playlist_resolve_empty),
+            ) {
+                val info = YouTubeSearchClient.fetchPlaylistInfo(parsed.listId, limit = 200)
+                info.title.ifBlank { "Playlist" } to info.entries.map { e ->
+                    PreviewTrack(e.videoId, e.title, e.artist, e.thumbnailUrl, e.album)
+                }
+            }
+            is ParsedYouTubeInput.SingleSong -> loadPreview(
+                errorText = resources.getString(R.string.analyze_connection_error),
+                emptyText = resources.getString(R.string.analyze_connection_error),
+            ) {
+                val meta = fetchYouTubeSongMetadata(parsed.videoId)
+                resources.getString(R.string.analyze_url_preview_single) to
+                    listOf(PreviewTrack(parsed.videoId, meta.title, meta.artist, meta.thumbnailUrl))
+            }
+        }
+    }
+
+    private fun loadPreview(
+        errorText: String,
+        emptyText: String,
+        load: () -> Pair<String, List<PreviewTrack>>,
+    ) {
+        resolveJob?.cancel()
+        resolveJob = viewModelScope.launch {
+            urlResolving.value = true
+            urlPreviewError.value = null
+            urlPreviewTracks.value = emptyList()
+            urlPreviewTitle.value = ""
+            try {
+                val (title, tracks) = withContext(Dispatchers.IO) { load() }
+                urlPreviewTitle.value = title
+                urlPreviewTracks.value = tracks
+                if (tracks.isEmpty()) urlPreviewError.value = emptyText
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Logger.w("AnalyzeScreen", "resolve failed: ${e.message}")
+                urlPreviewError.value = errorText
+            }
+            urlResolving.value = false
+        }
+    }
+}
+
+private fun YouTubeSearchResult.toSuggestion(): SongSuggestion {
+    val identity = when (source) {
+        YouTubeSearchSource.YOUTUBE_MUSIC -> TrackIdentity(title, channel, album)
+        YouTubeSearchSource.YOUTUBE -> parseYouTubeVideoTitle(title, channel)
+    }
+    return SongSuggestion(
+        title = identity.title,
+        artist = identity.artist,
+        album = identity.album,
+        videoId = videoId,
+        thumbnailUrl = thumbnailUrl,
+        durationText = durationText,
+        source = source,
+    )
 }
 
 

@@ -10,10 +10,13 @@ import android.os.ParcelFileDescriptor
 import android.provider.Settings
 import android.widget.Toast
 import androidx.annotation.RequiresApi
+import androidx.annotation.WorkerThread
+import androidx.core.content.ContextCompat
 import androidx.core.content.FileProvider
 import com.imontalvodev.beatmybeat.R
 import com.imontalvodev.beatmybeat.core.Logger
 import com.imontalvodev.beatmybeat.download.UpdateDownloadProgressBus
+import com.imontalvodev.beatmybeat.download.UpdateDownloadState
 import com.imontalvodev.beatmybeat.notifications.BeatMyBeatNotification
 import com.imontalvodev.beatmybeat.ui.storage.UpdatePrefs
 import java.io.File
@@ -27,9 +30,13 @@ object ApkUpdateInstaller {
     fun tryCompletePendingInstall(context: Context) {
         val downloadId = UpdatePrefs.getPendingApkDownloadId(context)
         if (downloadId < 0L) return
-        handleDownloadFinished(context.applicationContext, downloadId)
+        // Ya se está preguntando si instalar: no volver a copiar y verificar el mismo APK.
+        if (UpdateDownloadProgressBus.state.value is UpdateDownloadState.ReadyToInstall) return
+        ApkUpdateDownloader.trackDownload(context, downloadId)
     }
 
+    /** Copia y verifica el APK (decenas de MB): llamar siempre fuera del hilo principal. */
+    @WorkerThread
     fun handleDownloadFinished(context: Context, downloadId: Long) {
         val pendingId = UpdatePrefs.getPendingApkDownloadId(context)
         if (downloadId != pendingId) return
@@ -39,14 +46,19 @@ object ApkUpdateInstaller {
         downloadManager.query(query).use { cursor ->
             if (!cursor.moveToFirst()) {
                 clearPending(context)
+                UpdateDownloadProgressBus.clear()
                 return
             }
 
             val status = cursor.getInt(cursor.getColumnIndexOrThrow(DownloadManager.COLUMN_STATUS))
             when (status) {
                 DownloadManager.STATUS_SUCCESSFUL -> {
-                    ApkUpdateDownloader.stopProgressPolling()
                     val verifiedApkUri = copyAndVerifyDownloadedApk(context, downloadManager, downloadId)
+                    // Cancelada mientras se copiaba: no ofrecer instalarla.
+                    if (UpdatePrefs.getPendingApkDownloadId(context) != downloadId) {
+                        clearCachedApk(context)
+                        return
+                    }
                     if (verifiedApkUri == null) {
                         val message = context.getString(R.string.update_install_failed)
                         clearPending(context)
@@ -62,7 +74,6 @@ object ApkUpdateInstaller {
                     showReadyToInstallNotification(context, verifiedApkUri, version)
                 }
                 DownloadManager.STATUS_FAILED -> {
-                    ApkUpdateDownloader.stopProgressPolling()
                     val message = context.getString(R.string.update_download_failed)
                     clearPending(context)
                     UpdateDownloadProgressBus.setFailed(message)
@@ -72,12 +83,11 @@ object ApkUpdateInstaller {
                     // La mayoría de pausas (esperando wifi/red/reintento) las resuelve el propio
                     // DownloadManager solo; no tocar el pending id o se pierde el progreso. Solo
                     // PAUSED_UNKNOWN no tiene reintento automático esperable: limpiar en vez de
-                    // dejar el pending id y el receiver enganchados para siempre.
+                    // dejar el pending id enganchado para siempre.
                     val reasonIndex = cursor.getColumnIndex(DownloadManager.COLUMN_REASON)
                     val reason = if (reasonIndex >= 0) cursor.getInt(reasonIndex) else -1
                     if (reason == DownloadManager.PAUSED_UNKNOWN) {
-                        ApkUpdateDownloader.stopProgressPolling()
-                        runCatching { downloadManager.remove(downloadId) }
+                            runCatching { downloadManager.remove(downloadId) }
                         val message = context.getString(R.string.update_download_failed)
                         clearPending(context)
                         UpdateDownloadProgressBus.setFailed(message)
@@ -212,10 +222,11 @@ object ApkUpdateInstaller {
     private fun clearPending(context: Context) {
         UpdatePrefs.clearPendingApkDownloadId(context)
         UpdatePrefs.clearPendingApkVersion(context)
-        ApkUpdateDownloader.unregisterDownloadReceiver(context)
     }
 
     private fun showToast(context: Context, messageResId: Int) {
-        Toast.makeText(context, context.getString(messageResId), Toast.LENGTH_SHORT).show()
+        ContextCompat.getMainExecutor(context).execute {
+            Toast.makeText(context, context.getString(messageResId), Toast.LENGTH_SHORT).show()
+        }
     }
 }

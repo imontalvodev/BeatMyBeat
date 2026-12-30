@@ -2,7 +2,6 @@ package com.imontalvodev.beatmybeat.shared.youtube
 
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlin.test.assertNull
 
 class YouTubeMetadataParsingTest {
 
@@ -84,12 +83,5 @@ class YouTubeMetadataParsingTest {
             TrackIdentity("Part 1 - Intro", "Some Band"),
             parseYouTubeVideoTitle("Part 1 - Intro", "Some Band - Topic"),
         )
-    }
-
-    @Test
-    fun durationTextParsing() {
-        assertEquals(126, parseDurationText("2:06"))
-        assertEquals(3723, parseDurationText("1:02:03"))
-        assertNull(parseDurationText("live"))
     }
 }
