@@ -1,5 +1,6 @@
 package com.imontalvodev.beatmybeat.ui.design.casete
 
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.Canvas
