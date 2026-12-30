@@ -8,7 +8,9 @@ import android.media.ExifInterface
 import android.net.Uri
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import java.io.ByteArrayInputStream
 import java.io.File
+import java.io.InputStream
 
 /**
  * Fotos personalizadas de las playlists.
@@ -47,21 +49,32 @@ internal object PlaylistCovers {
      * se pudo leer. El nombre lleva la hora para que Coil no sirva la imagen anterior de la caché.
      */
     suspend fun import(context: Context, playlistId: Long, uri: Uri): String? =
+        importFrom(context, playlistId) { context.contentResolver.openInputStream(uri) }
+
+    /** Igual que [import] a partir de la carátula ya leída de una canción. */
+    suspend fun importBytes(context: Context, playlistId: Long, bytes: ByteArray): String? =
+        importFrom(context, playlistId) { ByteArrayInputStream(bytes) }
+
+    /** [open] se llama varias veces y debe devolver cada vez la imagen desde el principio. */
+    private suspend fun importFrom(
+        context: Context,
+        playlistId: Long,
+        open: () -> InputStream?,
+    ): String? =
         withContext(Dispatchers.IO) {
             runCatching {
-                val resolver = context.contentResolver
                 val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
-                resolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it, null, bounds) }
+                open()?.use { BitmapFactory.decodeStream(it, null, bounds) }
                 if (bounds.outWidth <= 0 || bounds.outHeight <= 0) return@runCatching null
 
                 val options = BitmapFactory.Options().apply {
                     inSampleSize = sampleSizeFor(bounds.outWidth, bounds.outHeight, SIZE_PX)
                 }
-                val decoded = resolver.openInputStream(uri)?.use {
+                val decoded = open()?.use {
                     BitmapFactory.decodeStream(it, null, options)
                 } ?: return@runCatching null
 
-                val rotation = resolver.openInputStream(uri)?.use { stream ->
+                val rotation = open()?.use { stream ->
                     when (
                         ExifInterface(stream).getAttributeInt(
                             ExifInterface.TAG_ORIENTATION,

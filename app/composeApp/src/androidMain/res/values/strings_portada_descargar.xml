@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="portada_des_results_for">Resultados para «%1$s»</string>
+    <string name="portada_des_downloading_percent">Descargando, %1$d %%</string>
+    <string name="portada_des_queued_count">En cola: %1$d</string>
+    <string name="portada_des_cancel_all">Cancelar todo</string>
+    <string name="portada_des_format_cd">Formato: %1$s. Cambiar</string>
+    <string name="portada_des_download_cd">Descargar %1$s</string>
+    <string name="portada_des_stat_detected">Canciones detectadas</string>
+    <string name="portada_des_stat_with">Con letra</string>
+    <string name="portada_des_stat_pending">Pendientes</string>
+    <string name="portada_des_design_portada_desc">Tus portadas y fotos a pantalla completa</string>
+    <string name="portada_des_design_casete_desc">Cintas, etiquetas y teclas</string>
+    <string name="portada_des_design_album_desc">Claro y ordenado, como un álbum de fotos</string>
+    <string name="portada_des_theme_title">Tema de color</string>
+    <string name="portada_des_theme_design">Del diseño</string>
+    <string name="portada_des_lyrics_row">Descargar letras que faltan</string>
+    <string name="portada_des_lyrics_all_done">No falta ninguna letra</string>
+    <plurals name="portada_des_lyrics_missing">
+        <item quantity="one">%1$d canción sin letra</item>
+        <item quantity="other">%1$d canciones sin letra</item>
+    </plurals>
+</resources>

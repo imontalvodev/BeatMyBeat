@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="portada_des_results_for">Rezultati za „%1$s“</string>
+    <string name="portada_des_downloading_percent">Preuzimanje, %1$d %%</string>
+    <string name="portada_des_queued_count">U redu čekanja: %1$d</string>
+    <string name="portada_des_cancel_all">Otkaži sve</string>
+    <string name="portada_des_format_cd">Format: %1$s. Promijeni</string>
+    <string name="portada_des_download_cd">Preuzmi %1$s</string>
+    <string name="portada_des_stat_detected">Pronađene pjesme</string>
+    <string name="portada_des_stat_with">S tekstom</string>
+    <string name="portada_des_stat_pending">Na čekanju</string>
+    <string name="portada_des_design_portada_desc">Tvoje naslovnice i fotografije preko cijelog zaslona</string>
+    <string name="portada_des_design_casete_desc">Kazete, naljepnice i tipke</string>
+    <string name="portada_des_design_album_desc">Svijetlo i uredno, poput foto-albuma</string>
+    <string name="portada_des_theme_title">Tema boja</string>
+    <string name="portada_des_theme_design">Boje dizajna</string>
+    <string name="portada_des_lyrics_row">Preuzmi tekstove koji nedostaju</string>
+    <string name="portada_des_lyrics_all_done">Ne nedostaje nijedan tekst</string>
+    <plurals name="portada_des_lyrics_missing">
+        <item quantity="one">%1$d pjesma bez teksta</item>
+        <item quantity="few">%1$d pjesme bez teksta</item>
+        <item quantity="other">%1$d pjesama bez teksta</item>
+    </plurals>
+</resources>

@@ -3,7 +3,6 @@ package com.imontalvodev.beatmybeat.ui.theme
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.ReadOnlyComposable
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -72,24 +71,6 @@ object Motion {
      * del reproductor al cambiar de canción. Lento a propósito: si se nota, molesta.
      */
     const val AMBIENT = 600
-}
-
-/**
- * Colores de «Charca» que no cambian con el tema: el ámbar marca favoritos, karaoke y avisos, y la
- * tinta es el color del texto que va sobre un relleno de acento. El resto sale del `colorScheme`.
- */
-object CharcaColors {
-    private val amberOnDark = Color(0xFFFFC25C)
-
-    /** Ámbar más hondo para fondos claros: el vivo no llega a 3:1 sobre Estanque (B45309 = 4,7:1). */
-    private val amberOnLight = Color(0xFFB45309)
-
-    /** Ámbar del tema activo: vivo sobre fondos oscuros, hondo sobre claros. */
-    val amber: Color
-        @Composable
-        get() = if (currentBeatMyBeatThemeProfile().isLight) amberOnLight else amberOnDark
-
-    val onAmber = Color(0xFF1A1203)
 }
 
 /**

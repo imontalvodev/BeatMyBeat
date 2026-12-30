@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="design_selector_title">Diseño de la app</string>
+    <string name="design_name_portada">Portada</string>
+    <string name="design_name_casete">Casete</string>
+    <string name="design_name_album">Álbum</string>
+    <string name="design_photo_title">Foto de «%1$s»</string>
+    <string name="design_photo_gallery">Elegir de la galería</string>
+    <string name="design_photo_gallery_hint">Se recorta en cuadrado y se guarda en la app</string>
+    <string name="design_photo_from_song">Usar la portada de una canción</string>
+    <string name="design_photo_no_covers">Las canciones de esta lista no tienen portada</string>
+    <string name="design_photo_remove">Quitar foto</string>
+    <string name="design_photo_remove_hint">Vuelve a la portada automática</string>
+    <string name="design_download_downloading">Descargando</string>
+    <string name="design_download_queued">En cola</string>
+    <string name="design_download_in_library">En tu biblioteca</string>
+</resources>

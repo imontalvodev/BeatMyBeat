@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="album_cancel_all">Cancelar tudo</string>
+    <string name="album_new_playlist">Nova playlist</string>
+    <string name="album_all_playlists">Todas as playlists</string>
+    <string name="album_back">Voltar</string>
+    <string name="album_close">Fechar</string>
+    <string name="album_search">Pesquisar</string>
+    <string name="album_show_favorites">Ver favoritas</string>
+    <string name="album_show_all_songs">Ver todas as músicas</string>
+    <string name="album_hours_minutes">%1$d h %2$d min</string>
+    <string name="album_minutes">%1$d min</string>
+    <string name="album_playlist_options">Opções de %1$s</string>
+    <string name="album_track_options">Opções de %1$s</string>
+    <string name="album_use_this_cover">Usar a capa de %1$s</string>
+    <string name="album_current_photo">Foto atual</string>
+    <string name="album_lyrics">Letra</string>
+    <string name="album_karaoke">Karaoke</string>
+    <string name="album_sleep">Dormir</string>
+    <string name="album_queue">Fila</string>
+    <string name="album_seek">Posição na música</string>
+    <string name="album_increase">Aumentar %1$s</string>
+    <string name="album_decrease">Diminuir %1$s</string>
+    <string name="album_only_lines">Esta letra só permite destacar linha a linha</string>
+    <string name="album_karaoke_needs_sync">O karaoke precisa de uma letra sincronizada</string>
+    <string name="album_lyrics_options">Opções da letra</string>
+    <string name="album_lyrics_summary">%1$d músicas, %2$d com letra, %3$d pendentes</string>
+    <string name="album_lyrics_found">Encontradas: %1$d</string>
+    <string name="album_lyrics_background">Continua em segundo plano se sair deste ecrã</string>
+    <string name="album_queued_count">Na fila: %1$d</string>
+    <string name="album_download_song">Transferir %1$s</string>
+    <string name="album_themes_note">Os temas de cor pertencem ao design Capa.</string>
+</resources>

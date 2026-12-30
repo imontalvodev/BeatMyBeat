@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="design_selector_title">Design da aplicação</string>
+    <string name="design_name_portada">Capa</string>
+    <string name="design_name_casete">Cassete</string>
+    <string name="design_name_album">Álbum</string>
+    <string name="design_photo_title">Foto de «%1$s»</string>
+    <string name="design_photo_gallery">Escolher da galeria</string>
+    <string name="design_photo_gallery_hint">É recortada em quadrado e guardada na aplicação</string>
+    <string name="design_photo_from_song">Usar a capa de uma música</string>
+    <string name="design_photo_no_covers">As músicas desta lista não têm capa</string>
+    <string name="design_photo_remove">Remover foto</string>
+    <string name="design_photo_remove_hint">Volta à capa automática</string>
+    <string name="design_download_downloading">A transferir</string>
+    <string name="design_download_queued">Em fila</string>
+    <string name="design_download_in_library">Na tua biblioteca</string>
+</resources>
