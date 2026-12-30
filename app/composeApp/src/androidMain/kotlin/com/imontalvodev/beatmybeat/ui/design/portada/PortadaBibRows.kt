@@ -33,6 +33,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
@@ -67,6 +68,8 @@ internal fun PortadaBibSongRow(
 ) {
     val scheme = MaterialTheme.colorScheme
     val title = track.title.toTitleCaseSimple()
+    val cramped = portadaBibIsCramped()
+    val largeText = LocalDensity.current.fontScale >= 1.3f
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -93,7 +96,7 @@ internal fun PortadaBibSongRow(
                     title,
                     style = MaterialTheme.typography.titleMedium,
                     color = if (isCurrent) scheme.primary else scheme.onSurface,
-                    maxLines = 1,
+                    maxLines = if (largeText) 2 else 1,
                     overflow = TextOverflow.Ellipsis,
                 )
                 Text(
@@ -115,7 +118,7 @@ internal fun PortadaBibSongRow(
             }
             if (isCurrent) {
                 PortadaBibPlayingBars(isPlaying)
-            } else if (track.durationMs > 0) {
+            } else if (track.durationMs > 0 && !cramped) {
                 Text(
                     formatMs(track.durationMs.toInt()),
                     style = MaterialTheme.typography.bodyMedium,

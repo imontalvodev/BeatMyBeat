@@ -134,16 +134,19 @@ internal fun PortadaBibPlaylistsScreen(
                     modifier = Modifier.padding(20.dp),
                 )
             }
-            PortadaBibPlaylistMosaic(
-                playlists = playlists,
-                tracks = state.library.tracks,
-                favorites = favorites,
-                actions = actions,
-                reorderable = query.isEmpty(),
-                scroll = scroll,
-                viewport = viewport,
-                onMenu = { menuId = it },
-            )
+            // Una búsqueda sin resultados no deja Favoritas suelta debajo del aviso.
+            if (query.isEmpty() || playlists.isNotEmpty()) {
+                PortadaBibPlaylistMosaic(
+                    playlists = playlists,
+                    tracks = state.library.tracks,
+                    favorites = favorites,
+                    actions = actions,
+                    reorderable = query.isEmpty(),
+                    scroll = scroll,
+                    viewport = viewport,
+                    onMenu = { menuId = it },
+                )
+            }
             if (all.isNotEmpty()) {
                 Text(
                     stringResource(R.string.portada_bib_lists_hint),
@@ -169,7 +172,11 @@ internal fun PortadaBibPlaylistsScreen(
 private data class Slot(val x: Float, val y: Int, val width: Float, val height: Int)
 
 /** Huecos para [count] baldosas: x y ancho en fracción, y y alto en dp de la lámina. */
-private fun mosaicSlots(count: Int): List<Slot> {
+private fun mosaicSlots(count: Int, cramped: Boolean): List<Slot> {
+    // Con letra grande en pantalla estrecha solo caben dos columnas.
+    if (cramped) {
+        return List(count) { Slot((it % 2) * 0.5f, it / 2 * 180, 0.5f, 180) }
+    }
     val slots = mutableListOf<Slot>()
     var top = 0
     var left = count
@@ -266,8 +273,10 @@ private fun PortadaBibPlaylistMosaic(
     ) {
         val width = maxWidth
         // Con letra grande las baldosas crecen para que quepan nombre y número.
-        val scale = (LocalDensity.current.fontScale * 0.85f).coerceAtLeast(1f)
-        val slots = mosaicSlots(playlists.size + 1)
+        // En apaisado se achatan para que quepa más de una fila.
+        val scale = (LocalDensity.current.fontScale * 0.85f).coerceAtLeast(1f) *
+            (if (width > 600.dp) 0.65f else 1f)
+        val slots = mosaicSlots(playlists.size + 1, portadaBibIsCramped())
         Box(
             Modifier
                 .fillMaxWidth()

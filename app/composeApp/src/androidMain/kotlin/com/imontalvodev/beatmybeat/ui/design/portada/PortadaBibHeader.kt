@@ -1,7 +1,6 @@
 package com.imontalvodev.beatmybeat.ui.design.portada
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -14,7 +13,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.text.KeyboardActions
@@ -149,6 +147,7 @@ private fun PortadaBibSortSheet(current: SortOption, onSelect: (SortOption) -> U
 }
 
 /** Pestañas Canciones, Favoritas y Listas; la activa lleva además una raya. */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun PortadaBibTabsRow(
     current: PlayerSection,
@@ -165,10 +164,10 @@ internal fun PortadaBibTabsRow(
         modifier = Modifier.fillMaxWidth().padding(start = 9.dp, end = 16.dp, bottom = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Row(
+        // Si no caben, las pestañas saltan de línea en vez de quedar cortadas.
+        FlowRow(
             modifier = Modifier
                 .weight(1f)
-                .horizontalScroll(rememberScrollState())
                 .selectableGroup(),
         ) {
             tabs.forEach { (section, label) ->
