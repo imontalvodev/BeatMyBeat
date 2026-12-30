@@ -103,4 +103,56 @@ class RangedDownloadTest {
         )
         assertTrue(mid is RangedDownloadResult.Incomplete)
     }
+
+    @Test
+    fun rejectedUrlIsFlaggedSoCallerCanAskForAnother() = runTest {
+        val rejected = downloadInRanges(
+            knownLength = 10,
+            chunkSize = 4,
+            fetchChunk = { s, e -> if (s >= 4L) ChunkResponse.FatalError("HTTP 403") else serve(s, e) },
+            write = {},
+        )
+        assertTrue(rejected is RangedDownloadResult.Incomplete && rejected.sourceRejected)
+
+        val timedOut = downloadInRanges(
+            knownLength = 10,
+            chunkSize = 4,
+            fetchChunk = { _, _ -> ChunkResponse.RetryableError("timeout") },
+            write = {},
+        )
+        assertTrue(timedOut is RangedDownloadResult.Incomplete && !timedOut.sourceRejected)
+    }
+
+    @Test
+    fun rejectedSourceIsReplacedUntilOneWorks() = runTest {
+        val attempts = mutableListOf<Int>()
+        val waits = mutableListOf<Int>()
+        val result = downloadWithFreshSources(maxSources = 4, backoff = { waits += it }) { n ->
+            attempts += n
+            if (n < 3) rejected() else RangedDownloadResult.Completed(10)
+        }
+        assertEquals(RangedDownloadResult.Completed(10), result)
+        assertEquals(listOf(1, 2, 3), attempts)
+        assertEquals(listOf(1, 2), waits)
+    }
+
+    @Test
+    fun givesUpAfterMaxSources() = runTest {
+        var attempts = 0
+        val result = downloadWithFreshSources(maxSources = 4) { attempts++; rejected() }
+        assertEquals(rejected(), result)
+        assertEquals(4, attempts)
+    }
+
+    @Test
+    fun networkFailureDoesNotAskForAnotherSource() = runTest {
+        var attempts = 0
+        downloadWithFreshSources(maxSources = 4) {
+            attempts++
+            RangedDownloadResult.Incomplete(4, 10, "timeout")
+        }
+        assertEquals(1, attempts)
+    }
+
+    private fun rejected() = RangedDownloadResult.Incomplete(4, 10, "HTTP 403", sourceRejected = true)
 }

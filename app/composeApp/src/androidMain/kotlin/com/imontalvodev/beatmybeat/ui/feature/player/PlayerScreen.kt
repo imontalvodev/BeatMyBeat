@@ -1,10 +1,8 @@
 package com.imontalvodev.beatmybeat.ui.feature.player
 
 import android.graphics.Bitmap
-import android.graphics.Color as AndroidColor
 import android.app.Activity
 import android.app.RecoverableSecurityException
-import android.media.AudioAttributes
 import android.net.Uri
 import android.os.Build
 import android.Manifest
@@ -14,12 +12,7 @@ import android.content.Intent
 import android.widget.Toast
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.Crossfade
-import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.MutableTransitionState
-import androidx.compose.animation.core.Spring
-import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -31,68 +24,40 @@ import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.ExperimentalFoundationApi
-import androidx.compose.foundation.combinedClickable
-import androidx.compose.foundation.gestures.detectTapGestures
-import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.ArrowDropDown
-import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.CheckBoxOutlineBlank
 import androidx.compose.material.icons.filled.CheckBox
-import androidx.compose.material.icons.filled.DragHandle
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.KeyboardArrowUp
-import androidx.compose.material.icons.filled.LibraryMusic
-import androidx.compose.material.icons.filled.MoreVert
-import androidx.compose.material.icons.filled.Pause
-import androidx.compose.material.icons.filled.PlayArrow
-import androidx.compose.material.icons.filled.Check
-import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Search
-import androidx.compose.material.icons.filled.SkipNext
-import androidx.compose.material.icons.filled.SkipPrevious
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.automirrored.filled.QueueMusic
-import androidx.compose.material.icons.outlined.Loop
-import androidx.compose.material.icons.outlined.RadioButtonUnchecked
 import androidx.compose.material.icons.outlined.Shuffle
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Slider
@@ -120,31 +85,20 @@ import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.draw.alpha
-import androidx.compose.ui.draw.blur
-import androidx.compose.ui.draw.scale
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.lerp
-import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.LocalResources
-import androidx.compose.ui.platform.LocalResources
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import androidx.compose.ui.window.DialogWindowProvider
-import androidx.compose.ui.zIndex
 import androidx.core.content.ContextCompat
 import androidx.core.net.toUri
 import androidx.documentfile.provider.DocumentFile
@@ -154,17 +108,12 @@ import androidx.media3.common.Player
 import java.io.File
 import java.net.URLDecoder
 import androidx.lifecycle.viewmodel.compose.viewModel
-import androidx.palette.graphics.Palette
-import coil.compose.AsyncImage
 import com.imontalvodev.beatmybeat.R
-import com.imontalvodev.beatmybeat.core.Logger
 import com.imontalvodev.beatmybeat.ui.data.DeviceTrack
 import com.imontalvodev.beatmybeat.shared.lyrics.isLyricsNetworkFailure
 import com.imontalvodev.beatmybeat.ui.network.LyricsCache
 import com.imontalvodev.beatmybeat.ui.network.LyricsFetchCoordinator
 import com.imontalvodev.beatmybeat.ui.network.LyricsFetcher
-import com.imontalvodev.beatmybeat.shared.lyrics.LrcLine
-import com.imontalvodev.beatmybeat.shared.lyrics.LrcParser
 import com.imontalvodev.beatmybeat.ui.network.ArtworkCache
 import com.imontalvodev.beatmybeat.ui.network.BitmapDecoding
 import com.imontalvodev.beatmybeat.ui.theme.Motion
@@ -172,22 +121,17 @@ import com.imontalvodev.beatmybeat.ui.theme.ScreenHeader
 import com.imontalvodev.beatmybeat.ui.theme.Spacing
 import androidx.compose.ui.res.pluralStringResource
 import com.imontalvodev.beatmybeat.ui.theme.Radius
-import com.imontalvodev.beatmybeat.ui.theme.AppLogo
 import com.imontalvodev.beatmybeat.ui.theme.TrackListSkeleton
 import com.imontalvodev.beatmybeat.ui.theme.currentBeatMyBeatThemeProfile
 import com.imontalvodev.beatmybeat.playback.LocalPlaybackService
 import com.imontalvodev.beatmybeat.service.PlaybackArtworkHelper
 import com.imontalvodev.beatmybeat.service.PlaybackService
 import com.imontalvodev.beatmybeat.service.shouldShowPlaybackError
-import coil.request.ImageRequest
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.json.JSONArray
 import org.json.JSONObject
-import kotlin.math.roundToInt
 import kotlin.random.Random
 
 internal fun Context.sendPlaybackForegroundAction(action: String) {
@@ -374,9 +318,6 @@ fun PlayerScreen(
     val karaokePitchSemitones by viewModel.karaokePitchSemitones.collectAsState()
     val karaokeSpeed by viewModel.karaokeSpeed.collectAsState()
     var repeatMode by remember { mutableStateOf(RepeatMode.OFF) }
-    // Repetición de la cola (cuando Shuffle está OFF y repeatMode == LIST)
-    var queueRepeatSnapshot by remember { mutableStateOf<List<DeviceTrack>>(emptyList()) }
-    var queueRepeatIndex by remember { mutableStateOf(-1) }
     var shuffleOrder by remember { mutableStateOf<List<DeviceTrack>>(emptyList()) }
     var shuffleIndex by remember { mutableStateOf(-1) }
     /** Cola de sesión: lista COMPLETA de la sesión y posición absoluta de la canción actual. */
@@ -425,36 +366,6 @@ fun PlayerScreen(
         rebuildPendingQueueFromSession()
     }
 
-    fun updateQueueRepeatSnapshotForAppend(tracks: List<DeviceTrack>) {
-        if (shuffleOn || repeatMode != RepeatMode.LIST) return
-        val ct = currentTrack ?: return
-        if (tracks.isEmpty()) return
-        if (queueRepeatSnapshot.isEmpty() || queueRepeatIndex < 0) {
-            queueRepeatSnapshot = listOf(ct) + queue.toList()
-            queueRepeatIndex = 0
-        } else {
-            queueRepeatSnapshot = queueRepeatSnapshot + tracks
-        }
-    }
-
-    fun updateQueueRepeatSnapshotForPlayNext(tracks: List<DeviceTrack>, blockOffset: Int = 0) {
-        if (shuffleOn || repeatMode != RepeatMode.LIST) return
-        val ct = currentTrack ?: return
-        if (tracks.isEmpty()) return
-        if (queueRepeatSnapshot.isEmpty() || queueRepeatIndex < 0) {
-            queueRepeatSnapshot = listOf(ct) + queue.toList()
-            queueRepeatIndex = 0
-        } else {
-            val mutable = queueRepeatSnapshot.toMutableList()
-            var insertAt = (queueRepeatIndex + 1 + blockOffset).coerceAtMost(mutable.size)
-            tracks.forEach { track ->
-                mutable.add(insertAt, track)
-                insertAt++
-            }
-            queueRepeatSnapshot = mutable
-        }
-    }
-
     fun syncQueueToServiceOnly() {
         val svc = boundService ?: return
         val shuffleActive = viewModel.shuffleEnabled.value
@@ -475,7 +386,10 @@ fun PlayerScreen(
         svc.syncNextItems(arr.toString())
     }
 
-    var pendingDeleteTrack by remember { mutableStateOf<DeviceTrack?>(null) }
+    /** Borrado a la espera de que el usuario lo apruebe en el diálogo del sistema. */
+    var pendingDeleteTracks by remember { mutableStateOf<List<DeviceTrack>>(emptyList()) }
+    var retryDeleteTracks by remember { mutableStateOf<List<DeviceTrack>>(emptyList()) }
+    var approvedRetryTracks by remember { mutableStateOf<List<DeviceTrack>>(emptyList()) }
     var deleteConfirmTracks by remember { mutableStateOf<List<DeviceTrack>?>(null) }
 
     // Si el usuario está viendo el overlay expandido (letra),
@@ -965,8 +879,6 @@ fun PlayerScreen(
         }
     }
 
-    // (Helper eliminado: ya no se usa en el fallback de letras bajo demanda)
-
     val bgBrush = Brush.verticalGradient(colors = listOf(palette.backgroundTop, palette.backgroundBottom))
     val cannotPlayFileText = stringResource(R.string.player_error_cannot_play_file)
     val songDeletedText = stringResource(R.string.player_song_deleted)
@@ -1147,7 +1059,6 @@ fun PlayerScreen(
             queue.addAll(blockOffset.coerceAtMost(queue.size), tracks)
         }
         playNextUris = pendingBefore.take(blockOffset) + tracks.map { it.uri }
-        updateQueueRepeatSnapshotForPlayNext(tracks, blockOffset)
         syncQueueToService()
     }
 
@@ -1168,7 +1079,6 @@ fun PlayerScreen(
         } else {
             queue.addAll(tracks)
         }
-        updateQueueRepeatSnapshotForAppend(tracks)
         syncQueueToService()
     }
 
@@ -1208,8 +1118,6 @@ fun PlayerScreen(
         }
         sessionOrderUris = emptyList()
         sessionOrderIndex = 0
-        queueRepeatSnapshot = emptyList()
-        queueRepeatIndex = -1
         syncQueueToService(persist = false)
         persistPlaybackSnapshot()
     }
@@ -1358,8 +1266,6 @@ fun PlayerScreen(
         val next = !viewModel.shuffleEnabled.value
         viewModel.setShuffleEnabled(next)
         viewModel.clearPlaybackQueueSnapshot()
-        queueRepeatSnapshot = emptyList()
-        queueRepeatIndex = -1
         sessionOrderUris = emptyList()
         sessionOrderIndex = 0
         if (next) {
@@ -1380,16 +1286,6 @@ fun PlayerScreen(
             RepeatMode.ONE -> RepeatMode.OFF
         }
         repeatMode = next
-
-        // Iniciar/limpiar snapshot de repetición de cola si aplica.
-        if (next != RepeatMode.LIST || shuffleOn || currentTrack == null || queue.isEmpty()) {
-            queueRepeatSnapshot = emptyList()
-            queueRepeatIndex = -1
-        } else {
-            // Snapshot = [cancion actual] + cola restante
-            queueRepeatSnapshot = listOf(currentTrack!!) + queue.toList()
-            queueRepeatIndex = 0
-        }
     }
 
     // Cambio de sección/playlist: solo afecta la lista visible, no lo que ya suena.
@@ -1416,8 +1312,6 @@ fun PlayerScreen(
             sessionOrderIndex = 0
             if (shuffleOn) rebuildShuffleOrderFromPool()
             else syncQueueToService()
-            queueRepeatSnapshot = emptyList()
-            queueRepeatIndex = -1
         }
         clearTrackSelection()
     }
@@ -1454,10 +1348,6 @@ fun PlayerScreen(
     fun playTrack(track: DeviceTrack, clearQueue: Boolean = false) {
         try {
             if (clearQueue) queue.clear()
-            if (clearQueue) {
-                queueRepeatSnapshot = emptyList()
-                queueRepeatIndex = -1
-            }
             // Cargamos en el servicio SOLO [track actual] + [cola manual].
             // Antes cargábamos visibleTracks entero (hasta cientos de canciones),
             // lo que forzaba después un syncNextItems() con N removes sobre el hilo
@@ -1540,8 +1430,6 @@ fun PlayerScreen(
     fun startPlaybackFromCollection(startTrack: DeviceTrack) {
         val pool = playbackPoolTracks
         if (pool.isEmpty()) return
-        queueRepeatSnapshot = emptyList()
-        queueRepeatIndex = -1
         if (shuffleOn) {
             // Colocamos startTrack en la posición 0 para garantizar que ExoPlayer
             // recibe TODAS las canciones del pool (no solo las posteriores al índice).
@@ -1562,10 +1450,6 @@ fun PlayerScreen(
         queue.clear()
         queue.addAll(pool.drop(startIndex + 1))
         playTrack(pool[startIndex], clearQueue = false)
-        if (repeatMode == RepeatMode.LIST) {
-            queueRepeatSnapshot = listOf(pool[startIndex]) + queue.toList()
-            queueRepeatIndex = 0
-        }
     }
 
     fun startCollectionNow(shuffled: Boolean) {
@@ -1594,113 +1478,7 @@ fun PlayerScreen(
         }
     }
 
-    fun playPrev() {
-        if (visibleTracks.isEmpty()) return
-        if (repeatMode == RepeatMode.ONE && currentTrack != null) {
-            playTrack(currentTrack!!, clearQueue = false)
-            return
-        }
-        if (!shuffleOn && repeatMode == RepeatMode.LIST &&
-            queueRepeatSnapshot.size > 1 && queueRepeatIndex >= 0
-        ) {
-            val prevIndex = if (queueRepeatIndex - 1 >= 0) queueRepeatIndex - 1 else queueRepeatSnapshot.lastIndex
-            val nextTrack = queueRepeatSnapshot[prevIndex]
-            // Si el tema se borró del teléfono, invalidamos la repetición de cola.
-            if (deviceTracks.none { it.uri == nextTrack.uri }) return
-            playTrack(nextTrack, clearQueue = false)
-            queueRepeatIndex = prevIndex
-            queue.clear()
-            queue.addAll(queueRepeatSnapshot.subList(queueRepeatIndex + 1, queueRepeatSnapshot.size))
-            return
-        }
-        if (shuffleOn && shuffleOrder.isNotEmpty() && shuffleIndex >= 0) {
-            val prevIndex = shuffleIndex - 1
-            if (prevIndex >= 0) {
-                playTrack(shuffleOrder[prevIndex], clearQueue = false)
-            } else if (repeatMode == RepeatMode.LIST && shuffleOrder.isNotEmpty()) {
-                playTrack(shuffleOrder.last(), clearQueue = false)
-            }
-            return
-        }
-
-        val curUri = currentTrack?.uri ?: return
-        val idx = visibleTracks.indexOfFirst { it.uri == curUri }
-        val prevIndex = when {
-            idx < 0 -> 0
-            idx <= 0 -> visibleTracks.lastIndex
-            else -> idx - 1
-        }
-        if (idx <= 0 && repeatMode != RepeatMode.LIST) return
-        visibleTracks.getOrNull(prevIndex)?.let { track ->
-            playTrack(track, clearQueue = false)
-        }
-    }
-
-    fun playNext() {
-        if (repeatMode == RepeatMode.ONE && currentTrack != null) {
-            playTrack(currentTrack!!, clearQueue = false)
-            return
-        }
-        if (!shuffleOn && repeatMode == RepeatMode.LIST &&
-            queueRepeatSnapshot.size > 1 && queueRepeatIndex >= 0
-        ) {
-            val nextIndex = queueRepeatIndex + 1
-            val wrappedIndex = if (nextIndex < queueRepeatSnapshot.size) nextIndex else 0
-            val nextTrack = queueRepeatSnapshot[wrappedIndex]
-            // Si el tema se borró del teléfono, invalidamos la repetición de cola.
-            if (deviceTracks.none { it.uri == nextTrack.uri }) return
-            playTrack(nextTrack, clearQueue = false)
-            queueRepeatIndex = wrappedIndex
-            queue.clear()
-            queue.addAll(queueRepeatSnapshot.subList(queueRepeatIndex + 1, queueRepeatSnapshot.size))
-            return
-        }
-        // Si Shuffle está activo, siempre usamos el orden aleatorio.
-        if (shuffleOn && shuffleOrder.isNotEmpty() && shuffleIndex >= 0) {
-            val nextIndex = shuffleIndex + 1
-            if (nextIndex < shuffleOrder.size) {
-                playTrack(shuffleOrder[nextIndex], clearQueue = false)
-            } else if (repeatMode == RepeatMode.LIST && shuffleOrder.isNotEmpty()) {
-                val lastUri = shuffleOrder.last().uri
-                rebuildShuffleOrderFromPool()
-                var order = shuffleOrder
-                if (order.size > 1 && order.first().uri == lastUri) {
-                    order = order.drop(1) + order.take(1)
-                    shuffleOrder = order
-                }
-                shuffleIndex = 0
-                refreshShuffleQueueMirror()
-                syncQueueToService()
-                playTrack(shuffleOrder.first(), clearQueue = false)
-            }
-            return
-        }
-
-        // 1) Si hay cola, consumimos lo primero encolado
-        if (queue.isNotEmpty()) {
-            val next = queue.removeAt(0)
-            playTrack(next, clearQueue = false)
-            return
-        }
-
-        // 2) Si no hay cola y Shuffle está apagado, navegamos dentro de la lista actual (según filtro/playlist)
-        if (visibleTracks.isEmpty()) return
-        val curUri = currentTrack?.uri ?: return
-        val idx = visibleTracks.indexOfFirst { it.uri == curUri }
-        val canAdvance = idx >= 0 && idx < visibleTracks.lastIndex
-        if (!canAdvance) {
-            if (repeatMode == RepeatMode.LIST) {
-                visibleTracks.firstOrNull()?.let { playTrack(it, clearQueue = false) }
-            }
-            return
-        }
-        val nextIndex = idx + 1
-        visibleTracks.getOrNull(nextIndex)?.let { track ->
-            playTrack(track, clearQueue = false)
-        }
-    }
-
-    fun finishDeletion(track: DeviceTrack, showToast: Boolean = true) {
+    fun forgetDeletedTrack(track: DeviceTrack) {
         queue.removeAll { it.uri == track.uri }
         currentSessionQueueState()?.let { state ->
             applySessionQueueState(removeTrackFromSession(state, track.uri))
@@ -1727,20 +1505,30 @@ fun PlayerScreen(
             )
             context.sendPlaybackForegroundAction(PlaybackService.ACTION_STOP)
         }
+    }
+
+    fun finishDeletion(tracks: List<DeviceTrack>) {
+        if (tracks.isEmpty()) return
+        tracks.forEach { forgetDeletedTrack(it) }
         viewModel.syncLibrary(auto = true)
-        if (showToast) showToast(songDeletedText)
+        showToast(
+            if (tracks.size == 1) songDeletedText
+            else resources.getString(R.string.player_bulk_deleted, tracks.size),
+        )
     }
 
     val deletionApprovalLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.StartIntentSenderForResult(),
         onResult = { result ->
-            val track = pendingDeleteTrack ?: return@rememberLauncherForActivityResult
+            val tracks = pendingDeleteTracks
+            pendingDeleteTracks = emptyList()
+            val retry = retryDeleteTracks
+            retryDeleteTracks = emptyList()
             if (result.resultCode == Activity.RESULT_OK) {
-                finishDeletion(track)
-            } else {
-                showToast(deleteCancelledText)
+                finishDeletion(tracks)
+                approvedRetryTracks = retry
             }
-            pendingDeleteTrack = null
+            else showToast(deleteCancelledText)
         },
     )
 
@@ -1758,64 +1546,80 @@ fun PlayerScreen(
         deleteConfirmTracks = tracks
     }
 
-    fun deleteTrackFromDevice(
-        track: DeviceTrack,
-        syncAfter: Boolean = true,
-        showToast: Boolean = true,
-    ) {
-        val uri = Uri.parse(track.uri)
-        when (uri.scheme) {
-            "file" -> {
-                val path = uri.path
-                val deleted = if (path.isNullOrBlank()) false else File(path).delete()
-                if (deleted) finishDeletion(track, showToast)
-                else if (showToast) showToast(resources.getString(R.string.player_delete_failed))
-            }
-            "content" -> {
-                if (isSafUri(uri)) {
-                    // URI de carpeta SAF: borrar via DocumentFile con permiso de árbol concedido
-                    val deleted = runCatching {
+    /**
+     * Borra lo que la app puede borrar sola y pide aprobación al sistema, en un único diálogo, para
+     * el resto. Solo se da por borrado lo que de verdad se ha borrado.
+     */
+    fun deleteTracksFromDevice(tracks: List<DeviceTrack>) {
+        val deleted = mutableListOf<DeviceTrack>()
+        val needApproval = mutableListOf<DeviceTrack>()
+        var recoverable: RecoverableSecurityException? = null
+        var failureText: Int? = null
+
+        tracks.forEach { track ->
+            val uri = track.uri.toUri()
+            when {
+                uri.scheme != "content" -> {
+                    val path = uri.path
+                    if (!path.isNullOrBlank() && File(path).delete()) deleted += track
+                    else failureText = R.string.player_delete_failed
+                }
+                isSafUri(uri) -> {
+                    // URI de carpeta SAF: borrar vía DocumentFile con el permiso de árbol concedido.
+                    val ok = runCatching {
                         DocumentFile.fromSingleUri(context, uri)?.delete() == true
                     }.getOrDefault(false)
-                    if (deleted) finishDeletion(track, showToast)
-                    else if (showToast) showToast(resources.getString(R.string.player_delete_failed_saf))
-                } else {
-                    // URI de MediaStore: intentar borrado directo y si falla pedir permiso al usuario
-                    val directResult = runCatching {
-                        context.contentResolver.delete(uri, null, null) > 0
-                    }
-                    if (directResult.getOrDefault(false)) {
-                        finishDeletion(track, showToast)
-                        return
-                    }
-                    val ex = directResult.exceptionOrNull()
-                    // Pedir aprobación del sistema con el launcher correcto
-                    try {
-                        val sender = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-                            MediaStore.createDeleteRequest(context.contentResolver, listOf(uri)).intentSender
-                        } else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q && ex is RecoverableSecurityException) {
-                            ex.userAction.actionIntent.intentSender
-                        } else {
-                            if (showToast) showToast(resources.getString(R.string.player_delete_failed))
-                            return
+                    if (ok) deleted += track else failureText = R.string.player_delete_failed_saf
+                }
+                else -> {
+                    // MediaStore: borrado directo; si el archivo no es de la app hace falta aprobación.
+                    val result = runCatching { context.contentResolver.delete(uri, null, null) > 0 }
+                    if (result.getOrDefault(false)) {
+                        deleted += track
+                    } else {
+                        needApproval += track
+                        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                            (result.exceptionOrNull() as? RecoverableSecurityException)?.let { recoverable = it }
                         }
-                        pendingDeleteTrack = track
-                        deletionApprovalLauncher.launch(
-                            IntentSenderRequest.Builder(sender).build()
-                        )
-                        if (showToast) showToast(resources.getString(R.string.player_delete_confirm_system))
-                    } catch (_: Exception) {
-                        if (showToast) showToast(resources.getString(R.string.player_delete_permission_error))
                     }
                 }
             }
-            else -> {
-                val path = uri.path
-                val deleted = if (path.isNullOrBlank()) false else File(path).delete()
-                if (deleted) finishDeletion(track, showToast)
-                else if (showToast) showToast(resources.getString(R.string.player_delete_failed))
-            }
         }
+
+        finishDeletion(deleted)
+        failureText?.let { showToast(resources.getString(it)) }
+        if (needApproval.isEmpty()) return
+
+        val exception = recoverable
+        try {
+            val (sender, covered) = when {
+                Build.VERSION.SDK_INT >= Build.VERSION_CODES.R -> {
+                    val uris = needApproval.map { it.uri.toUri() }
+                    MediaStore.createDeleteRequest(context.contentResolver, uris).intentSender to needApproval
+                }
+                // Android 10 solo concede permiso de archivo en archivo, y no borra: tras aceptar
+                // hay que repetir el borrado.
+                Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q && exception != null ->
+                    exception.userAction.actionIntent.intentSender to emptyList<DeviceTrack>()
+                else -> {
+                    showToast(resources.getString(R.string.player_delete_failed))
+                    return
+                }
+            }
+            pendingDeleteTracks = covered
+            retryDeleteTracks = if (covered.isEmpty()) needApproval else emptyList()
+            deletionApprovalLauncher.launch(IntentSenderRequest.Builder(sender).build())
+        } catch (_: Exception) {
+            showToast(resources.getString(R.string.player_delete_permission_error))
+        }
+    }
+
+    // Android 10: aprobado el permiso de un archivo, se reintenta el borrado de los pendientes.
+    LaunchedEffect(approvedRetryTracks) {
+        if (approvedRetryTracks.isEmpty()) return@LaunchedEffect
+        val tracks = approvedRetryTracks
+        approvedRetryTracks = emptyList()
+        deleteTracksFromDevice(tracks)
     }
 
     Box(
@@ -2731,20 +2535,7 @@ fun PlayerScreen(
                             onClick = {
                                 val batch = deleteConfirmTracks ?: return@TextButton
                                 deleteConfirmTracks = null
-                                batch.forEach { track ->
-                                    deleteTrackFromDevice(track, syncAfter = false, showToast = false)
-                                }
-                                viewModel.syncLibrary(auto = true)
-                                showToast(
-                                    if (batch.size == 1) {
-                                        songDeletedText
-                                    } else {
-                                        resources.getString(
-                                            R.string.player_bulk_deleted,
-                                            batch.size,
-                                        )
-                                    },
-                                )
+                                deleteTracksFromDevice(batch)
                                 clearTrackSelection()
                             },
                         ) {

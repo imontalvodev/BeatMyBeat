@@ -9,6 +9,7 @@ import okhttp3.Request
 import okhttp3.RequestBody.Companion.toRequestBody
 import org.json.JSONArray
 import org.json.JSONObject
+import java.io.IOException
 
 enum class YouTubeSearchSource {
     YOUTUBE_MUSIC,
@@ -46,21 +47,25 @@ object YouTubeSearchClient {
 
     /**
      * Busca primero en YouTube Music y después en YouTube.
-     * Los resultados de YT Music aparecen al inicio de la lista.
+     * Los resultados de YT Music aparecen al inicio de la lista. Si falla uno se usa el otro.
+     *
+     * @throws IOException si fallan los dos: no es lo mismo que «no hay resultados».
      */
     fun search(query: String, limit: Int = 10): List<YouTubeSearchResult> {
         val safeQuery = query.trim()
         if (safeQuery.isBlank()) return emptyList()
 
-        val musicResults = runCatching {
-            searchYouTubeMusic(safeQuery, limit)
-        }.getOrElse { emptyList() }
+        val music = runCatching { searchYouTubeMusic(safeQuery, limit) }
+        val musicResults = music.getOrDefault(emptyList())
+        if (musicResults.size >= limit) return musicResults.take(limit)
 
+        val web = runCatching { searchYouTubeWeb(safeQuery, limit) }
+        if (music.isFailure && web.isFailure) {
+            val cause = music.exceptionOrNull()
+            throw cause as? IOException ?: IOException("YouTube search failed", cause)
+        }
         val seenIds = musicResults.map { it.videoId }.toMutableSet()
-        val webResults = runCatching {
-            searchYouTubeWeb(safeQuery, limit)
-        }.getOrElse { emptyList() }
-            .filter { seenIds.add(it.videoId) }
+        val webResults = web.getOrDefault(emptyList()).filter { seenIds.add(it.videoId) }
 
         return (musicResults + webResults).take(limit)
     }
@@ -139,7 +144,7 @@ object YouTubeSearchClient {
         return client.newCall(request).execute().use { res ->
             if (!res.isSuccessful) {
                 val errorBody = res.body.string().take(200)
-                throw Exception("Search HTTP ${res.code}: $errorBody")
+                throw IOException("Search HTTP ${res.code}: $errorBody")
             }
             res.body.string().takeIf { it.isNotBlank() }
         }

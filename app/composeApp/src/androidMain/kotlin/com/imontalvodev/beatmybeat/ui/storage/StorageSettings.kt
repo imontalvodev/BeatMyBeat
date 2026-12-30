@@ -94,27 +94,6 @@ object StorageSettings {
         return ok != null
     }
 
-    fun saveRawAudioFromStream(
-        context: Context,
-        input: InputStream,
-        displayName: String,
-        mimeType: String,
-        title: String? = null,
-        artist: String? = null,
-        album: String? = null,
-    ): Boolean {
-        return saveStream(
-            context = context,
-            input = input,
-            displayName = displayName,
-            mimeType = mimeType,
-            isAudio = true,
-            title = title,
-            artist = artist,
-            album = album,
-        ) != null
-    }
-
     private fun saveStream(
         context: Context,
         input: InputStream,
@@ -280,9 +259,6 @@ object StorageSettings {
         }
         return out
     }
-
-    fun listCustomAudioUris(context: Context): List<Uri> =
-        listCustomAudioDocs(context).map { it.uri }
 
     private fun isAudioExtension(name: String): Boolean {
         val ext = name.substringAfterLast('.', "").lowercase()

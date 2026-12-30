@@ -19,7 +19,13 @@ sealed interface RangedDownloadResult {
     data class Completed(val bytesWritten: Long) : RangedDownloadResult
 
     /** No se consiguió el fichero entero: nunca debe procesarse como si lo fuera. */
-    data class Incomplete(val bytesWritten: Long, val expected: Long, val reason: String) : RangedDownloadResult
+    data class Incomplete(
+        val bytesWritten: Long,
+        val expected: Long,
+        val reason: String,
+        /** El servidor rechaza la URL (403…): insistir con ella no sirve, hace falta otra. */
+        val sourceRejected: Boolean = false,
+    ) : RangedDownloadResult
 }
 
 /**
@@ -76,10 +82,37 @@ suspend fun downloadInRanges(
                 return RangedDownloadResult.Completed(offset)
             }
             is ChunkResponse.RetryableError -> return RangedDownloadResult.Incomplete(offset, total, response.reason)
-            is ChunkResponse.FatalError -> return RangedDownloadResult.Incomplete(offset, total, response.reason)
+            is ChunkResponse.FatalError ->
+                return RangedDownloadResult.Incomplete(offset, total, response.reason, sourceRejected = true)
         }
     }
     return RangedDownloadResult.Completed(offset)
 }
+
+/**
+ * Repite la descarga con una fuente nueva cuando el servidor rechaza la actual.
+ *
+ * YouTube invalida al azar cerca de una de cada cinco URL recién extraídas: sirve el primer bloque
+ * y responde 403 al resto. Esa URL no se recupera nunca, pero una extracción nueva suele dar otra
+ * que funciona.
+ *
+ * @param download descarga completa desde cero con la fuente número `attempt` (empieza en 1).
+ */
+suspend fun downloadWithFreshSources(
+    maxSources: Int = DEFAULT_MAX_SOURCES,
+    backoff: suspend (attempt: Int) -> Unit = {},
+    download: suspend (attempt: Int) -> RangedDownloadResult,
+): RangedDownloadResult {
+    var attempt = 1
+    while (true) {
+        val result = download(attempt)
+        val rejected = result is RangedDownloadResult.Incomplete && result.sourceRejected
+        if (!rejected || attempt >= maxSources) return result
+        backoff(attempt)
+        attempt++
+    }
+}
+
+const val DEFAULT_MAX_SOURCES = 5
 
 const val DEFAULT_CHUNK_SIZE: Long = 1_048_576L

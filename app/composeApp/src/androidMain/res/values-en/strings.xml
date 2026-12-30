@@ -7,10 +7,6 @@
     <string name="common_cancel">Cancel</string>
     <string name="common_apply">Apply</string>
     <string name="common_delete">Delete</string>
-    <string name="player_header_songs">SONG LIST</string>
-    <string name="player_header_favorites">FAVORITES</string>
-    <string name="player_header_playlist_fallback">PLAYLIST</string>
-    <string name="player_downloader_button">Downloader</string>
     <string name="player_search_placeholder">Search your library</string>
     <string name="player_search_clear_cd">Clear search</string>
     <string name="player_section_songs">Songs</string>
@@ -20,8 +16,6 @@
     <string name="player_sort_name_desc">Name Z-A</string>
     <string name="player_sort_recent">Recent</string>
     <string name="player_sort_oldest">Oldest</string>
-    <string name="player_filters_cd">Open library and sort options</string>
-    <string name="player_selection_mode_enabled">Selection mode enabled.</string>
     <string name="player_added_to_queue_end">Added to end of queue.</string>
     <string name="player_play_next_added">Will play next.</string>
     <string name="player_error_cannot_play_file">Could not play this file.</string>
@@ -29,10 +23,8 @@
     <string name="player_delete_cancelled">Deletion cancelled.</string>
     <string name="download_song_title">Downloading song</string>
     <string name="download_processing">Processing…</string>
-    <string name="download_song_error">Error downloading song.</string>
     <string name="download_song_success">Downloaded (%1$s): %2$s</string>
     <string name="download_song_failed">Could not download the song.</string>
-    <string name="analyze_go_to_player">Go to player</string>
     <string name="analyze_tab_url">URL</string>
     <string name="analyze_tab_song">Song</string>
     <string name="analyze_tab_lyrics">Lyrics</string>
@@ -61,10 +53,7 @@
     <string name="analyze_album_placeholder">Album (optional)</string>
     <string name="analyze_download_format">Download format</string>
     <string name="analyze_cta_song">Search song</string>
-    <string name="analyze_cta_downloading">Downloading…</string>
     <string name="analyze_cta_url">Analyze link</string>
-    <string name="theme_tab_background">Background</string>
-    <string name="theme_tab_text">Text</string>
     <string name="theme_customize_background">Customize background and accents</string>
     <string name="theme_customize_text">Customize text</string>
     <string name="theme_saved_profiles">Saved profiles</string>
@@ -74,7 +63,6 @@
     <string name="theme_save_as_new">Save as new</string>
     <string name="theme_apply_changes">Apply changes</string>
     <string name="player_queue_title">Playback queue</string>
-    <string name="player_queue_total">%1$d tracks in queue</string>
     <string name="player_clear_queue">Clear</string>
     <string name="player_now_playing">Now playing</string>
     <string name="player_queue_empty_hint">The queue is empty.\nUse the three-dot menu of a song to add it.</string>
@@ -99,7 +87,6 @@
     <string name="theme_preview_text">Text preview</string>
     <string name="theme_preview_primary_sample">Sample primary text</string>
     <string name="theme_preview_secondary_sample">Sample secondary text</string>
-    <string name="profile_avatar_cd">Avatar</string>
     <string name="profile_change_language">Change language</string>
     <string name="profile_song_location">Song location</string>
     <string name="profile_open_song_folder">Open songs folder</string>
@@ -107,7 +94,6 @@
     <string name="profile_customize_background">Customize background</string>
     <string name="profile_customize_text">Customize text</string>
     <string name="profile_select_language">Select a language</string>
-    <string name="profile_about">About</string>
     <string name="profile_about_version">Version %1$s · GPL-3.0</string>
     <string name="profile_source_code">Source code</string>
     <string name="profile_privacy_policy">Privacy policy</string>
@@ -135,7 +121,6 @@
     <string name="player_select_all">All</string>
     <string name="player_selection_actions_cd">Selection actions</string>
     <string name="player_track_selected_cd">Track selected</string>
-    <string name="player_bulk_actions_header">%1$d tracks selected</string>
     <string name="player_action_queue">Add to queue</string>
     <string name="player_action_play_next">Play next</string>
     <string name="player_action_favorite">Favorites</string>
@@ -169,12 +154,7 @@
     <string name="player_cd_more_options">More options</string>
     <string name="player_cd_repeat">Repeat</string>
     <string name="player_slider_a11y">Playback position: %1$s of %2$s</string>
-    <string name="download_progress_song_headline">Downloading song</string>
     <string name="download_progress_playlist_headline">Downloading playlist</string>
-    <string name="download_progress_playlist_count">%1$d of %2$d completed</string>
-    <string name="download_progress_playlist_failed">Failed: %1$d</string>
-    <string name="download_progress_current_file">Current file</string>
-    <string name="download_progress_unknown_title">Track</string>
     <string name="download_progress_background_hint">You can leave the app in the background while it finishes.</string>
     <string name="download_started_background">Download started. Follow progress below.</string>
     <string name="download_progress_no_notification_permission">Notification permission denied: progress is only shown in the app.</string>
@@ -184,7 +164,6 @@
     <string name="download_playlist_none">Could not download any songs from the playlist.</string>
     <string name="download_playlist_partial">Downloaded %1$d of %2$d. Failed: %3$d.</string>
     <string name="download_playlist_complete">Playlist downloaded: %1$d tracks.</string>
-    <string name="download_playlist_failed">Could not complete playlist download.</string>
     <string name="download_cancel">Cancel download</string>
     <string name="download_cancelled">Download cancelled.</string>
 
@@ -205,13 +184,10 @@
     <string name="analyze_download_dialog_title">Download song</string>
     <string name="analyze_download_dialog_message">Download «%1$s» by %2$s?</string>
     <string name="analyze_download_confirm">Yes, download</string>
-    <string name="analyze_downloading_button">Downloading…</string>
-    <string name="analyze_download_error">Error: %1$s</string>
 
     <string name="player_no_song">No track</string>
     <string name="player_shuffle_suffix">Shuffle</string>
     <string name="player_queue_up_next">Up next (%1$d)</string>
-    <string name="player_play_now_cd">Play now</string>
     <string name="player_remove_from_queue_cd">Remove from queue</string>
     <string name="player_prev_cd">Previous</string>
     <string name="player_next_cd">Next</string>
@@ -221,17 +197,14 @@
     <string name="player_lyrics_select_song">Select a song</string>
     <string name="player_lyrics_unavailable">Lyrics are not available for this song</string>
     <string name="player_lyrics_network_error">Could not connect. Check your connection and try again</string>
-    <string name="player_lyrics_tap_download">Tap to download lyrics (internet required).</string>
     <string name="player_delete_failed">Could not delete the song.</string>
     <string name="player_delete_failed_saf">Could not delete (SAF).</string>
-    <string name="player_delete_confirm_system">Confirm deletion in the system dialog.</string>
     <string name="player_delete_permission_error">Error requesting delete permission.</string>
     <string name="player_playlist_removed_one">Song removed from playlist.</string>
     <string name="player_playlist_removed_many">Songs removed from playlist.</string>
     <string name="player_add_to_playlist_title">Add to playlist</string>
     <string name="player_playlist_target">Choose one or more playlists</string>
     <string name="player_playlist_selected">Selected</string>
-    <string name="player_playlist_song_count">%1$s (Tracks: %2$d)</string>
     <string name="player_new_playlist_optional">New playlist (optional)</string>
     <string name="player_new_playlist_placeholder">E.g. My chill favorites</string>
     <string name="player_new_playlist_hint">If you leave the name empty, tracks are added to the selected playlist.</string>
@@ -275,7 +248,6 @@
     </plurals>
     <string name="analyze_url_download_all">Download all (%1$d)</string>
     <string name="analyze_url_download_single">Download</string>
-    <string name="player_lyrics_synced_mode">Synced lyrics</string>
     <string name="player_karaoke_mode">Karaoke mode</string>
     <string name="player_karaoke_mode_line_sync">Karaoke mode · line sync</string>
     <string name="player_karaoke_enter_cd">Turn on karaoke mode</string>
@@ -286,10 +258,7 @@
     <string name="player_karaoke_speed_label">Speed</string>
     <string name="player_karaoke_pitch_a11y">Pitch %1$s semitones</string>
     <string name="player_karaoke_speed_a11y">Speed %1$s</string>
-    <string name="player_lyrics_tap_load">Tap to load lyrics</string>
     <string name="player_lyrics_loading">Loading lyrics…</string>
-    <string name="player_lyrics_refresh">Search again</string>
-    <string name="player_lyrics_delete">Delete lyrics</string>
     <string name="player_lyrics_deleted">Lyrics deleted</string>
     <string name="player_lyrics_refresh_cd">Search for lyrics again</string>
     <string name="player_lyrics_delete_cd">Delete saved lyrics</string>
@@ -316,7 +285,6 @@
     <string name="settings_section_appearance">Appearance</string>
     <string name="settings_section_general">General</string>
     <string name="settings_section_about">About</string>
-    <string name="settings_app_tagline">Your music, your rhythm</string>
     <plurals name="library_track_count">
         <item quantity="one">%1$d song</item>
         <item quantity="other">%1$d songs</item>

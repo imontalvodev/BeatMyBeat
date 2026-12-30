@@ -1,7 +1,12 @@
 package com.imontalvodev.beatmybeat.ui.feature.player
 
+import android.Manifest
 import android.app.Application
 import android.content.Context
+import android.content.SharedPreferences
+import android.content.pm.PackageManager
+import android.os.Build
+import androidx.core.content.ContextCompat
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -80,9 +85,11 @@ class PlayerViewModel(app: Application) : AndroidViewModel(app) {
                 val scanned = withContext(Dispatchers.IO) { scanner.scanAudio() }
                 _tracks.value = scanned
 
-                // Mantener playlists coherentes con el contenido real del teléfono
-                val validIds = scanned.map { it.id }.toSet()
-                cleanupPlaylists(validIds)
+                // Mantener playlists coherentes con el contenido real del teléfono. Sin permiso (o
+                // con un escaneo vacío) no se sabe qué hay: limpiar entonces borraba todas.
+                if (scanned.isNotEmpty() && canReadLibrary()) {
+                    cleanupPlaylists(scanned.map { it.id }.toSet())
+                }
             } finally {
                 _librarySyncing.value = false
             }
@@ -250,6 +257,31 @@ class PlayerViewModel(app: Application) : AndroidViewModel(app) {
         _playlists.value = updated
         savePlaylists(updated)
         return true
+    }
+
+    /** El servicio de descargas también escribe playlists: sin esto se pisaban al guardar aquí. */
+    private val playlistsListener = SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
+        if (key == PREF_PLAYLISTS_JSON) _playlists.value = loadPlaylists()
+    }
+
+    init {
+        prefs.registerOnSharedPreferenceChangeListener(playlistsListener)
+    }
+
+    override fun onCleared() {
+        prefs.unregisterOnSharedPreferenceChangeListener(playlistsListener)
+    }
+
+    private fun canReadLibrary(): Boolean {
+        val permissions = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            listOf(Manifest.permission.READ_MEDIA_AUDIO)
+        } else {
+            // API 24-28: la app pide WRITE, que incluye la lectura.
+            listOf(Manifest.permission.READ_EXTERNAL_STORAGE, Manifest.permission.WRITE_EXTERNAL_STORAGE)
+        }
+        return permissions.any {
+            ContextCompat.checkSelfPermission(getApplication(), it) == PackageManager.PERMISSION_GRANTED
+        }
     }
 
     private fun cleanupPlaylists(validTrackIds: Set<Long>) {
@@ -457,18 +489,6 @@ class PlayerViewModel(app: Application) : AndroidViewModel(app) {
                 arr.optString(i).takeIf { it.isNotBlank() }
             }
         }.getOrDefault(emptyList())
-    }
-
-    private fun persistUriListToPrefs(key: String, uris: List<String>) {
-        val ed = prefs.edit()
-        if (uris.isEmpty()) {
-            ed.remove(key)
-        } else {
-            val arr = JSONArray()
-            uris.forEach { arr.put(it) }
-            ed.putString(key, arr.toString())
-        }
-        ed.apply()
     }
 
     companion object {
