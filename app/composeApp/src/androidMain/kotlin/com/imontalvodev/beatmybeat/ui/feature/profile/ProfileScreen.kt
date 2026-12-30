@@ -20,7 +20,6 @@ import androidx.compose.foundation.selection.selectable
 import androidx.compose.material3.RadioButton
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.semantics.Role
-import android.content.Context
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
@@ -61,19 +60,7 @@ import androidx.compose.material.icons.filled.Palette
 import androidx.compose.material.icons.filled.PrivacyTip
 import androidx.compose.material.icons.filled.SystemUpdate
 import androidx.compose.material.icons.filled.TextFields
-import android.content.Intent
-import android.net.Uri
-import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalResources
-import com.imontalvodev.beatmybeat.BuildConfig
-import com.imontalvodev.beatmybeat.LocalSnackbarHostState
 import com.imontalvodev.beatmybeat.ui.feature.update.ReleaseUpdateDialog
-import com.imontalvodev.beatmybeat.core.VersionCompare
-import com.imontalvodev.beatmybeat.ui.network.GitHubReleaseInfo
-import com.imontalvodev.beatmybeat.ui.network.ReleaseUpdateClient
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -84,9 +71,6 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -114,35 +98,31 @@ fun ProfileScreen(
     onOpenStorageFolder: () -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
-    val context = LocalContext.current
-    val resources = LocalResources.current
-    val snackbarHostState = LocalSnackbarHostState.current
-    val scope = rememberCoroutineScope()
-    var pendingUpdate by remember { mutableStateOf<GitHubReleaseInfo?>(null) }
-    var checkingUpdates by remember { mutableStateOf(false) }
+    val controller = rememberSettingsController(
+        onChangeLanguage = onChangeLanguage,
+        onCustomizeBackground = onCustomizeBackground,
+        onCustomizeText = onCustomizeText,
+        onOpenAndroidAuto = onOpenAndroidAuto,
+        profiles = profiles,
+        activeProfileId = activeProfileId,
+        onSelectProfile = onSelectProfile,
+        storageLocationLabel = storageLocationLabel,
+        onPickStorageLocation = onPickStorageLocation,
+        onOpenStorageFolder = onOpenStorageFolder,
+    )
+    ClasicoSettings(controller.state, controller.actions, modifier)
+}
+
+@Composable
+internal fun ClasicoSettings(
+    state: SettingsUiState,
+    actions: SettingsActions,
+    modifier: Modifier = Modifier,
+) {
     val palette = currentBeatMyBeatThemeProfile()
     val bgBrush = Brush.verticalGradient(
         colors = listOf(palette.backgroundTop, palette.backgroundBottom),
     )
-
-    var showLanguageDialog by remember { mutableStateOf(false) }
-    val languageOptions = remember {
-        listOf(
-            "es" to "Español",
-            "en" to "English",
-            "pt" to "Português",
-            "de" to "Deutsch",
-            "hr" to "Hrvatski",
-        )
-    }
-
-    val currentLanguageName = remember(languageOptions) {
-        val tag = androidx.appcompat.app.AppCompatDelegate.getApplicationLocales()
-            .toLanguageTags()
-            .substringBefore('-')
-            .ifBlank { java.util.Locale.getDefault().language }
-        languageOptions.firstOrNull { it.first == tag }?.second
-    }
 
     Column(
         modifier = modifier
@@ -153,32 +133,32 @@ fun ProfileScreen(
     ) {
         ProfileHeader(
             title = stringResource(R.string.nav_profile),
-            subtitle = stringResource(R.string.profile_about_version, BuildConfig.VERSION_NAME),
+            subtitle = stringResource(R.string.profile_about_version, state.versionName),
         )
 
         SectionLabel(stringResource(R.string.settings_section_library))
         SettingsGroup {
             ProfileOption(
                 label = stringResource(R.string.profile_song_location),
-                subtitle = storageLocationLabel,
+                subtitle = state.storageLocationLabel,
                 icon = Icons.Outlined.Folder,
-                onClick = onPickStorageLocation,
+                onClick = actions.pickStorageLocation,
             )
             SettingsDivider()
             ProfileOption(
                 label = stringResource(R.string.profile_open_song_folder),
                 subtitle = stringResource(R.string.profile_open_file_explorer),
                 icon = Icons.Outlined.FolderOpen,
-                onClick = onOpenStorageFolder,
+                onClick = actions.openStorageFolder,
             )
         }
 
         SectionLabel(stringResource(R.string.settings_section_appearance))
-        if (profiles.isNotEmpty()) {
+        if (state.profiles.isNotEmpty()) {
             ThemePicker(
-                profiles = profiles,
-                activeProfileId = activeProfileId,
-                onSelect = onSelectProfile,
+                profiles = state.profiles,
+                activeProfileId = state.activeProfileId,
+                onSelect = actions.selectProfile,
             )
             Spacer(modifier = Modifier.height(Spacing.md))
         }
@@ -186,13 +166,13 @@ fun ProfileScreen(
             ProfileOption(
                 label = stringResource(R.string.profile_customize_background),
                 icon = Icons.Outlined.Palette,
-                onClick = onCustomizeBackground,
+                onClick = actions.customizeBackground,
             )
             SettingsDivider()
             ProfileOption(
                 label = stringResource(R.string.profile_customize_text),
                 icon = Icons.Outlined.TextFields,
-                onClick = onCustomizeText,
+                onClick = actions.customizeText,
             )
         }
 
@@ -200,47 +180,27 @@ fun ProfileScreen(
         SettingsGroup {
             ProfileOption(
                 label = stringResource(R.string.profile_change_language),
-                subtitle = currentLanguageName,
+                subtitle = state.currentLanguageName,
                 icon = Icons.Outlined.Language,
-                onClick = { showLanguageDialog = true },
+                onClick = actions.showLanguageDialog,
             )
             SettingsDivider()
             ProfileOption(
                 label = stringResource(R.string.profile_android_auto),
                 subtitle = stringResource(R.string.profile_android_auto_hint),
                 icon = Icons.Outlined.DirectionsCar,
-                onClick = onOpenAndroidAuto,
+                onClick = actions.openAndroidAuto,
             )
             SettingsDivider()
             ProfileOption(
                 label = stringResource(R.string.profile_check_updates),
-                subtitle = if (checkingUpdates) {
+                subtitle = if (state.checkingUpdates) {
                     stringResource(R.string.profile_check_updates_running)
                 } else {
                     stringResource(R.string.profile_check_updates_hint)
                 },
                 icon = Icons.Outlined.SystemUpdate,
-                onClick = {
-                    if (checkingUpdates) return@ProfileOption
-                    checkingUpdates = true
-                    scope.launch {
-                        val release = withContext(Dispatchers.IO) {
-                            ReleaseUpdateClient.fetchLatestRelease()
-                        }
-                        checkingUpdates = false
-                        when {
-                            release == null -> snackbarHostState.showSnackbar(
-                                resources.getString(R.string.update_check_failed),
-                            )
-                            VersionCompare.isNewer(release.version, BuildConfig.VERSION_NAME) -> {
-                                pendingUpdate = release
-                            }
-                            else -> snackbarHostState.showSnackbar(
-                                resources.getString(R.string.update_up_to_date, BuildConfig.VERSION_NAME),
-                            )
-                        }
-                    }
-                },
+                onClick = actions.checkForUpdates,
             )
         }
 
@@ -250,14 +210,14 @@ fun ProfileScreen(
                 label = stringResource(R.string.profile_source_code),
                 icon = Icons.Outlined.Code,
                 external = true,
-                onClick = { context.openUrl("https://github.com/imontalvodev/BeatMyBeat") },
+                onClick = actions.openSourceCode,
             )
             SettingsDivider()
             ProfileOption(
                 label = stringResource(R.string.profile_privacy_policy),
                 icon = Icons.Outlined.PrivacyTip,
                 external = true,
-                onClick = { context.openUrl("https://github.com/imontalvodev/BeatMyBeat/blob/main/PRIVACY.md") },
+                onClick = actions.openPrivacyPolicy,
             )
             SettingsDivider()
             ProfileOption(
@@ -265,7 +225,7 @@ fun ProfileScreen(
                 subtitle = stringResource(R.string.profile_responsible_use),
                 icon = Icons.Outlined.Gavel,
                 external = true,
-                onClick = { context.openUrl("https://github.com/imontalvodev/BeatMyBeat/blob/main/LICENSE") },
+                onClick = actions.openLicense,
             )
         }
 
@@ -273,21 +233,21 @@ fun ProfileScreen(
         Spacer(modifier = Modifier.height(Spacing.xxl))
     }
 
-    pendingUpdate?.let { release ->
+    state.pendingUpdate?.let { release ->
         ReleaseUpdateDialog(
             release = release,
-            onDismiss = { pendingUpdate = null },
+            onDismiss = actions.dismissUpdate,
         )
     }
 
-    if (showLanguageDialog) {
+    if (state.languageDialogOpen) {
         AlertDialog(
-            onDismissRequest = { showLanguageDialog = false },
+            onDismissRequest = actions.dismissLanguageDialog,
             title = { Text(stringResource(R.string.profile_select_language)) },
             text = {
                 Column {
-                    languageOptions.forEach { (tag, name) ->
-                        val selected = name == currentLanguageName
+                    state.languageOptions.forEach { (tag, name) ->
+                        val selected = name == state.currentLanguageName
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
@@ -295,10 +255,7 @@ fun ProfileScreen(
                                 .selectable(
                                     selected = selected,
                                     role = Role.RadioButton,
-                                    onClick = {
-                                        showLanguageDialog = false
-                                        if (!selected) onChangeLanguage(tag)
-                                    },
+                                    onClick = { actions.chooseLanguage(tag) },
                                 )
                                 .padding(vertical = Spacing.xs),
                             verticalAlignment = Alignment.CenterVertically,
@@ -311,16 +268,12 @@ fun ProfileScreen(
                 }
             },
             confirmButton = {
-                TextButton(onClick = { showLanguageDialog = false }) {
+                TextButton(onClick = actions.dismissLanguageDialog) {
                     Text(stringResource(R.string.common_cancel))
                 }
             },
         )
     }
-}
-
-private fun Context.openUrl(url: String) {
-    runCatching { startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url))) }
 }
 
 @Composable
