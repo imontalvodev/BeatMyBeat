@@ -76,6 +76,7 @@ No existe backend ni middleware en este repositorio: versiones antiguas con serv
 - **Reproductor** con cola, modo aleatorio, repetición y “reproducir a continuación”
 - **Playlists** locales creadas por el usuario
 - **Letras** sincronizadas (LRCLIB, lyrics.ovh) en el reproductor expandido
+- **Tres diseños** a elegir en Ajustes: Portada, Casete y Álbum
 - **Temas** Material 3 con perfiles predefinidos y personalización de color
 - **Varios idiomas** en la interfaz (es, en, de, pt, hr y recursos base)
 - APK **release** optimizada con R8; tests unitarios de cola y parsing de URLs
