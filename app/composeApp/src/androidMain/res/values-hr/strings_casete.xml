@@ -1,4 +1,50 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- Textos propios de este diseño. -->
+    <string name="casete_library_title">Moje kazete</string>
+    <string name="casete_tab_favorites">Favoriti</string>
+    <string name="casete_tab_playlists">Popisi</string>
+    <string name="casete_subtitle">%1$s, %2$s</string>
+    <string name="casete_order_az">od A do Z</string>
+    <string name="casete_order_za">od Z do A</string>
+    <string name="casete_order_new">najnovije prvo</string>
+    <string name="casete_order_old">najstarije prvo</string>
+    <string name="casete_search_cd">Traži</string>
+    <string name="casete_search_close">Zatvori pretragu</string>
+    <string name="casete_playing">Svira</string>
+    <string name="casete_row_options">Opcije za %1$s</string>
+    <string name="casete_create_playlist">Stvori popis</string>
+    <string name="casete_back">Natrag</string>
+    <string name="casete_close">Zatvori</string>
+    <string name="casete_selection_close">Izađi iz odabira</string>
+    <string name="casete_selected_state">Odabrano</string>
+    <string name="casete_side_a">Strana A</string>
+    <string name="casete_cassette_cd">Kazeta: %1$s, %2$s</string>
+    <string name="casete_remaining">još %1$s</string>
+    <string name="casete_key_pause">Pauza</string>
+    <string name="casete_key_repeat">Ponavljaj</string>
+    <string name="casete_key_repeat_all">Sve</string>
+    <string name="casete_key_repeat_one">Jedna</string>
+    <string name="casete_repeat_off">Isključeno</string>
+    <string name="casete_repeat_list">Cijeli popis</string>
+    <string name="casete_repeat_song">Jedna pjesma</string>
+    <string name="casete_key_lyrics">Tekst</string>
+    <string name="casete_key_karaoke">Karaoke</string>
+    <string name="casete_key_sleep">Spavanje</string>
+    <string name="casete_key_queue">Red</string>
+    <string name="casete_lyrics_title">Tekst iz kutije</string>
+    <string name="casete_lyrics_options">Opcije teksta</string>
+    <string name="casete_queue_title">Red čekanja</string>
+    <string name="casete_queue_shuffle_note">Tijekom nasumične reprodukcije nema premještanja ni uklanjanja.</string>
+    <string name="casete_cancel_all">Otkaži sve</string>
+    <string name="casete_cancel_all_cd">Otkaži sva preuzimanja</string>
+    <string name="casete_download_of">Preuzmi %1$s</string>
+    <string name="casete_status_percent">Preuzima se, %1$d %%</string>
+    <string name="casete_queued_more">Zahtjevi na čekanju: %1$d</string>
+    <string name="casete_batch_count">Pjesma %1$d od %2$d</string>
+    <string name="casete_settings_color_note">Teme boja pripadaju dizajnu Portada.</string>
+    <string name="casete_move_earlier">Pomakni ranije</string>
+    <string name="casete_move_later">Pomakni kasnije</string>
+    <string name="casete_use_photo">Upotrijebi omot: %1$s</string>
+    <string name="casete_current_photo">Trenutačna fotografija</string>
+    <string name="casete_loading">Učitavanje…</string>
 </resources>

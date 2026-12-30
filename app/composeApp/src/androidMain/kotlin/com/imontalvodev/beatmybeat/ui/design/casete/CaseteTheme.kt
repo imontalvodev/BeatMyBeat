@@ -27,10 +27,16 @@ internal object CaseteColors {
     val Red = Color(0xFFC8402B)
     val TapeTeal = Color(0xFF1F7A6C)
     val TapeBlue = Color(0xFF2F4F9E)
-    val TapeOrange = Color(0xFFE07A2C)
+    val TapeOrange = Color(0xFFD9722A)
     val TapePurple = Color(0xFF7B3F73)
     val TapeGreen = Color(0xFF5B7F34)
     val TapeSky = Color(0xFF4D8FB3)
+    val TapePink = Color(0xFFD9688A)
+    /** Rojo para texto e iconos sobre amarillo o papel (contraste suficiente). */
+    val RedDeep = Color(0xFFA82A17)
+    val RedShadow = Color(0xFF5E1A0F)
+    val Track = Color(0xFF5A4032)
+    val Ruled = Color(0xFFB9CBE0)
 }
 
 internal val ShantellSans = FontFamily(
