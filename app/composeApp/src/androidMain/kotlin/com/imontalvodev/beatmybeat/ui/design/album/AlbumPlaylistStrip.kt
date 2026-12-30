@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.DeleteOutline
@@ -28,6 +29,9 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -60,7 +64,15 @@ internal fun AlbumPlaylistStrip(
     var menuId by remember { mutableStateOf<Long?>(null) }
     val playlists = state.playlists.playlists
     val tracksById = remember(state.library.tracks) { state.library.tracks.associateBy { it.id } }
+    val rowState = rememberLazyListState()
+    var knownCount by rememberSaveable { mutableIntStateOf(playlists.size) }
+    // Al crear una playlist la fila se quedaría anclada en «Nueva» y la nueva quedaría fuera.
+    LaunchedEffect(playlists.size) {
+        if (playlists.size > knownCount) rowState.scrollToItem(playlists.lastIndex)
+        knownCount = playlists.size
+    }
     LazyRow(
+        state = rowState,
         contentPadding = PaddingValues(horizontal = 20.dp),
         horizontalArrangement = Arrangement.spacedBy(10.dp),
         modifier = Modifier.fillMaxWidth().padding(vertical = 6.dp),

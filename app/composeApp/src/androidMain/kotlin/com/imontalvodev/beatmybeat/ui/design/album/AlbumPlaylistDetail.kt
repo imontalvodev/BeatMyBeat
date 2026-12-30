@@ -2,6 +2,8 @@ package com.imontalvodev.beatmybeat.ui.design.album
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
@@ -111,11 +113,12 @@ internal fun AlbumPlaylistDetail(state: PlayerUiState, actions: PlayerActions) {
                         }
                     }
                     item(key = "title") {
-                        Row(
+                        FlowRow(
                             Modifier.fillMaxWidth().padding(start = 20.dp, end = 12.dp, top = 16.dp, bottom = 10.dp),
-                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            itemVerticalAlignment = Alignment.CenterVertically,
                         ) {
-                            Column(Modifier.weight(1f)) {
+                            Column {
                                 Text(
                                     playlist.name,
                                     style = MaterialTheme.typography.displayMedium,
@@ -135,26 +138,28 @@ internal fun AlbumPlaylistDetail(state: PlayerUiState, actions: PlayerActions) {
                                     color = AlbumColors.Muted,
                                 )
                             }
-                            AlbumIconButton(
-                                Icons.Rounded.MoreVert,
-                                stringResource(R.string.player_playlist_options_cd),
-                                onClick = { menuOpen = true },
-                            )
-                            if (tracks.isNotEmpty()) {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
                                 AlbumIconButton(
-                                    Icons.Rounded.Shuffle,
-                                    stringResource(R.string.player_shuffle_play),
-                                    onClick = { actions.library.playCollection(true) },
+                                    Icons.Rounded.MoreVert,
+                                    stringResource(R.string.player_playlist_options_cd),
+                                    onClick = { menuOpen = true },
                                 )
-                                AlbumIconButton(
-                                    Icons.Rounded.PlayArrow,
-                                    stringResource(R.string.player_play),
-                                    onClick = { actions.library.playCollection(false) },
-                                    size = 60.dp,
-                                    iconSize = 36.dp,
-                                    container = AlbumColors.Red,
-                                    tint = AlbumColors.White,
-                                )
+                                if (tracks.isNotEmpty()) {
+                                    AlbumIconButton(
+                                        Icons.Rounded.Shuffle,
+                                        stringResource(R.string.player_shuffle_play),
+                                        onClick = { actions.library.playCollection(true) },
+                                    )
+                                    AlbumIconButton(
+                                        Icons.Rounded.PlayArrow,
+                                        stringResource(R.string.player_play),
+                                        onClick = { actions.library.playCollection(false) },
+                                        size = 60.dp,
+                                        iconSize = 36.dp,
+                                        container = AlbumColors.Red,
+                                        tint = AlbumColors.White,
+                                    )
+                                }
                             }
                         }
                     }

@@ -1,5 +1,6 @@
 package com.imontalvodev.beatmybeat.ui.design.album
 
+import android.view.WindowManager
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -202,8 +203,14 @@ internal fun AlbumFullScreen(onDismiss: () -> Unit, content: @Composable () -> U
         val window = (view.parent as? DialogWindowProvider)?.window
         SideEffect {
             if (window != null) {
-                window.setLayout(-1, -1)
+                window.setLayout(WindowManager.LayoutParams.MATCH_PARENT, WindowManager.LayoutParams.MATCH_PARENT)
                 window.setDimAmount(0f)
+                // Antes de Android 15 la ventana de un diálogo pinta las barras de negro.
+                @Suppress("DEPRECATION")
+                run {
+                    window.statusBarColor = android.graphics.Color.TRANSPARENT
+                    window.navigationBarColor = android.graphics.Color.TRANSPARENT
+                }
                 WindowCompat.getInsetsController(window, view).apply {
                     isAppearanceLightStatusBars = true
                     isAppearanceLightNavigationBars = true

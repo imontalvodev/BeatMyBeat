@@ -3,6 +3,7 @@ package com.imontalvodev.beatmybeat.ui.design.album
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -154,12 +155,13 @@ internal fun AlbumHome(
 private fun AlbumSongsHeader(state: PlayerUiState, actions: PlayerActions, favorites: Boolean) {
     val count = state.library.visibleTracks.size
     val countText = pluralStringResource(R.plurals.library_track_count, count, count)
-    Row(
+    // Si el número y los botones no caben en una línea, los botones bajan.
+    FlowRow(
         Modifier.fillMaxWidth().padding(start = 20.dp, end = 16.dp, top = 12.dp, bottom = 6.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(2.dp),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        itemVerticalAlignment = Alignment.CenterVertically,
     ) {
-        Column(Modifier.weight(1f)) {
+        Column {
             if (favorites) {
                 AlbumSectionTitle(stringResource(R.string.player_section_favorites))
                 Text(countText, style = MaterialTheme.typography.bodyMedium, color = AlbumColors.Muted)
@@ -167,30 +169,35 @@ private fun AlbumSongsHeader(state: PlayerUiState, actions: PlayerActions, favor
                 AlbumSectionTitle(countText)
             }
         }
-        AlbumIconButton(
-            if (favorites) Icons.Rounded.Favorite else Icons.Rounded.FavoriteBorder,
-            stringResource(if (favorites) R.string.album_show_all_songs else R.string.album_show_favorites),
-            onClick = {
-                actions.library.selectSection(if (favorites) PlayerSection.Songs else PlayerSection.Favorites)
-            },
-            tint = if (favorites) AlbumColors.Red else AlbumColors.Ink,
-            modifier = Modifier.semantics { selected = favorites },
-        )
-        if (count > 0) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(2.dp),
+        ) {
             AlbumIconButton(
-                Icons.Rounded.Shuffle,
-                stringResource(R.string.player_shuffle_play),
-                onClick = { actions.library.playCollection(true) },
+                if (favorites) Icons.Rounded.Favorite else Icons.Rounded.FavoriteBorder,
+                stringResource(if (favorites) R.string.album_show_all_songs else R.string.album_show_favorites),
+                onClick = {
+                    actions.library.selectSection(if (favorites) PlayerSection.Songs else PlayerSection.Favorites)
+                },
+                tint = if (favorites) AlbumColors.Red else AlbumColors.Ink,
+                modifier = Modifier.semantics { selected = favorites },
             )
-            AlbumIconButton(
-                Icons.Rounded.PlayArrow,
-                stringResource(R.string.player_play),
-                onClick = { actions.library.playCollection(false) },
-                size = 52.dp,
-                iconSize = 32.dp,
-                container = AlbumColors.Red,
-                tint = AlbumColors.White,
-            )
+            if (count > 0) {
+                AlbumIconButton(
+                    Icons.Rounded.Shuffle,
+                    stringResource(R.string.player_shuffle_play),
+                    onClick = { actions.library.playCollection(true) },
+                )
+                AlbumIconButton(
+                    Icons.Rounded.PlayArrow,
+                    stringResource(R.string.player_play),
+                    onClick = { actions.library.playCollection(false) },
+                    size = 52.dp,
+                    iconSize = 32.dp,
+                    container = AlbumColors.Red,
+                    tint = AlbumColors.White,
+                )
+            }
         }
     }
 }
