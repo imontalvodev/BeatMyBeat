@@ -11,6 +11,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 ### Fixed
 - **Songs failing to download at random.** YouTube sometimes cuts off an audio link partway through (HTTP 403). BeatMyBeat now asks for a new link and tries again, up to five times, instead of giving up.
 - **Downloading a second song cancelled the first one.** Downloads now wait in a queue.
+- **The update progress bar got stuck** until you left the app and came back. It now moves on to "Install" by itself. The update to 1.5.2 is still done by the old version, so you may see it stick one last time.
 - **Search without a connection said "no results".** It now shows a connection error. Changing tabs during a search no longer shows a false error either.
 - **Playlists could be lost** when audio permission was missing, or right after downloading a playlist.
 - **Deleting several songs** now asks once on Android 11 and later, and only reports success when they were really deleted.

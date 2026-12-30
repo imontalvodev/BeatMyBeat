@@ -1,14 +1,11 @@
 package com.imontalvodev.beatmybeat.ui.feature.update
 
 import android.app.DownloadManager
-import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
-import android.content.IntentFilter
 import android.net.Uri
 import android.os.Environment
 import android.widget.Toast
-import androidx.core.content.ContextCompat
 import com.imontalvodev.beatmybeat.R
 import com.imontalvodev.beatmybeat.core.Logger
 import com.imontalvodev.beatmybeat.download.UpdateDownloadProgressBus
@@ -27,7 +24,6 @@ object ApkUpdateDownloader {
     private const val LOG_TAG = "ApkUpdateDownloader"
     private const val POLL_INTERVAL_MS = 400L
 
-    private var downloadReceiver: BroadcastReceiver? = null
     private val pollScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private var progressPollJob: Job? = null
 
@@ -72,9 +68,9 @@ object ApkUpdateDownloader {
         val downloadId = downloadManager.enqueue(request)
         UpdatePrefs.setPendingApkDownloadId(appContext, downloadId)
         UpdatePrefs.setPendingApkVersion(appContext, version)
-        registerDownloadReceiver(appContext, downloadId)
         UpdateDownloadProgressBus.setDownloading(0L, 0L)
-        startProgressPolling(appContext, downloadManager, downloadId)
+        stopTracking()
+        trackDownload(appContext, downloadId)
         Toast.makeText(
             context,
             context.getString(R.string.update_download_started),
@@ -82,42 +78,49 @@ object ApkUpdateDownloader {
         ).show()
     }
 
-    /** Sondea [DownloadManager] (no hay callback push de progreso) para alimentar el seguimiento gráfico. */
-    private fun startProgressPolling(context: Context, downloadManager: DownloadManager, downloadId: Long) {
-        progressPollJob?.cancel()
+    /**
+     * Sigue la descarga hasta que termina: publica el progreso y, al acabar (bien o mal), entrega el
+     * resultado a [ApkUpdateInstaller]. No depende de `ACTION_DOWNLOAD_COMPLETE`: ese aviso lo envía
+     * otra app (el proveedor de descargas) y no llega a un receiver no exportado, así que la barra se
+     * quedaba clavada hasta salir de la app y volver.
+     *
+     * Si ya hay un seguimiento activo no hace nada, de modo que nunca hay dos copias del APK a la vez.
+     */
+    @Synchronized
+    fun trackDownload(context: Context, downloadId: Long) {
+        if (progressPollJob?.isActive == true) return
+        val appContext = context.applicationContext
+        val downloadManager = appContext.getSystemService(Context.DOWNLOAD_SERVICE) as DownloadManager
         progressPollJob = pollScope.launch {
-            while (isActive) {
-                var terminal = false
-                val query = DownloadManager.Query().setFilterById(downloadId)
-                val cursor = runCatching { downloadManager.query(query) }.getOrNull()
-                if (cursor == null) {
-                    terminal = true
-                } else {
-                    cursor.use {
-                        if (!it.moveToFirst()) {
-                            terminal = true
-                            return@use
-                        }
-                        val statusIdx = it.getColumnIndex(DownloadManager.COLUMN_STATUS)
-                        val status = if (statusIdx >= 0) it.getInt(statusIdx) else -1
-                        if (status == DownloadManager.STATUS_SUCCESSFUL || status == DownloadManager.STATUS_FAILED) {
-                            terminal = true
-                            return@use
-                        }
-                        val downloadedIdx = it.getColumnIndex(DownloadManager.COLUMN_BYTES_DOWNLOADED_SO_FAR)
-                        val totalIdx = it.getColumnIndex(DownloadManager.COLUMN_TOTAL_SIZE_BYTES)
-                        val downloaded = if (downloadedIdx >= 0) it.getLong(downloadedIdx) else 0L
-                        val total = if (totalIdx >= 0) it.getLong(totalIdx) else -1L
-                        UpdateDownloadProgressBus.setDownloading(downloaded, total.coerceAtLeast(0L))
-                    }
-                }
-                if (terminal) break
+            while (isActive && publishProgress(downloadManager, downloadId)) {
                 delay(POLL_INTERVAL_MS)
             }
+            if (isActive) ApkUpdateInstaller.handleDownloadFinished(appContext, downloadId)
         }
     }
 
-    fun stopProgressPolling() {
+    /** Publica el progreso actual; devuelve `false` cuando la descarga ya no va a avanzar. */
+    private fun publishProgress(downloadManager: DownloadManager, downloadId: Long): Boolean {
+        val query = DownloadManager.Query().setFilterById(downloadId)
+        val cursor = runCatching { downloadManager.query(query) }.getOrNull() ?: return false
+        return cursor.use {
+            if (!it.moveToFirst()) return@use false
+            val status = it.getInt(it.getColumnIndexOrThrow(DownloadManager.COLUMN_STATUS))
+            val reason = it.getInt(it.getColumnIndexOrThrow(DownloadManager.COLUMN_REASON))
+            val finished = status == DownloadManager.STATUS_SUCCESSFUL ||
+                status == DownloadManager.STATUS_FAILED ||
+                (status == DownloadManager.STATUS_PAUSED && reason == DownloadManager.PAUSED_UNKNOWN)
+            if (finished) return@use false
+            val downloaded = it.getLong(
+                it.getColumnIndexOrThrow(DownloadManager.COLUMN_BYTES_DOWNLOADED_SO_FAR),
+            )
+            val total = it.getLong(it.getColumnIndexOrThrow(DownloadManager.COLUMN_TOTAL_SIZE_BYTES))
+            UpdateDownloadProgressBus.setDownloading(downloaded, total.coerceAtLeast(0L))
+            true
+        }
+    }
+
+    private fun stopTracking() {
         progressPollJob?.cancel()
         progressPollJob = null
     }
@@ -130,30 +133,10 @@ object ApkUpdateDownloader {
             val downloadManager = appContext.getSystemService(Context.DOWNLOAD_SERVICE) as DownloadManager
             runCatching { downloadManager.remove(id) }
         }
-        stopProgressPolling()
+        stopTracking()
         UpdatePrefs.clearPendingApkDownloadId(appContext)
         UpdatePrefs.clearPendingApkVersion(appContext)
-        unregisterDownloadReceiver(appContext)
         ApkUpdateInstaller.clearCachedApk(appContext)
         UpdateDownloadProgressBus.clear()
-    }
-
-    private fun registerDownloadReceiver(context: Context, downloadId: Long) {
-        unregisterDownloadReceiver(context)
-        val receiver = ApkUpdateDownloadReceiver(downloadId)
-        downloadReceiver = receiver
-        ContextCompat.registerReceiver(
-            context,
-            receiver,
-            IntentFilter(DownloadManager.ACTION_DOWNLOAD_COMPLETE),
-            ContextCompat.RECEIVER_NOT_EXPORTED,
-        )
-    }
-
-    fun unregisterDownloadReceiver(context: Context) {
-        downloadReceiver?.let { receiver ->
-            runCatching { context.applicationContext.unregisterReceiver(receiver) }
-            downloadReceiver = null
-        }
     }
 }
