@@ -120,6 +120,7 @@ val BeatMyBeatThemeProfile.isLight: Boolean
 @Composable
 fun BeatMyBeatTheme(
     themeProfile: BeatMyBeatThemeProfile,
+    typography: androidx.compose.material3.Typography = Typography,
     content: @Composable () -> Unit,
 ) {
     val isLight = themeProfile.isLight
@@ -181,7 +182,7 @@ fun BeatMyBeatTheme(
     CompositionLocalProvider(LocalBeatMyBeatThemeProfile provides themeProfile) {
         MaterialTheme(
             colorScheme = baseScheme,
-            typography = Typography,
+            typography = typography,
             content = content,
         )
     }

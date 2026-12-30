@@ -59,6 +59,10 @@ internal class PlaylistActions(
     /** Elegir foto de la galería. */
     val changeCover: (Long) -> Unit,
     val removeCover: (Long) -> Unit,
+    /** Abre el selector de foto (galería, portada de una canción o quitar). */
+    val openPhotoPicker: (Long) -> Unit,
+    val closePhotoPicker: () -> Unit,
+    val useSongCover: (playlistId: Long, track: DeviceTrack) -> Unit,
     val move: (from: Int, to: Int) -> Unit,
 )
 
@@ -83,6 +87,8 @@ internal class LyricsActions(
     /** Buscar de nuevo la letra de la canción actual. */
     val refresh: () -> Unit,
     val delete: () -> Unit,
+    val open: () -> Unit,
+    val close: () -> Unit,
     val setKaraokeMode: (Boolean) -> Unit,
     val setKaraokePitch: (Float) -> Unit,
     val setKaraokeSpeed: (Float) -> Unit,
@@ -124,6 +130,8 @@ internal class LibraryDialogActions(
 )
 
 internal class SleepTimerActions(
+    val openSheet: () -> Unit,
+    val closeSheet: () -> Unit,
     val setMinutes: (Int) -> Unit,
     val setEndOfTrack: () -> Unit,
     val cancel: () -> Unit,
@@ -172,6 +180,9 @@ internal fun emptyLibraryActions(
         requestDelete = {},
         changeCover = {},
         removeCover = {},
+        openPhotoPicker = {},
+        closePhotoPicker = {},
+        useSongCover = { _, _ -> },
         move = { _, _ -> },
     ),
     playback = PlaybackActions(
@@ -190,6 +201,8 @@ internal fun emptyLibraryActions(
         seekTo = {},
         refresh = {},
         delete = {},
+        open = {},
+        close = {},
         setKaraokeMode = {},
         setKaraokePitch = {},
         setKaraokeSpeed = {},
@@ -225,6 +238,8 @@ internal fun emptyLibraryActions(
         dismissRename = {},
     ),
     sleepTimer = SleepTimerActions(
+        openSheet = {},
+        closeSheet = {},
         setMinutes = {},
         setEndOfTrack = {},
         cancel = {},

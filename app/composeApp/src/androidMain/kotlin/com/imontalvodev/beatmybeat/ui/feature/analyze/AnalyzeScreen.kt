@@ -44,6 +44,7 @@ import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
 import coil.request.ImageRequest
 import com.imontalvodev.beatmybeat.R
+import com.imontalvodev.beatmybeat.ui.design.LocalDesignScreens
 import com.imontalvodev.beatmybeat.ui.network.YouTubeSearchSource
 import com.imontalvodev.beatmybeat.ui.theme.AppText
 import com.imontalvodev.beatmybeat.ui.theme.Radius
@@ -75,7 +76,7 @@ fun AnalyzeScreen(
     modifier: Modifier = Modifier,
 ) {
     val controller = rememberDownloadController()
-    ClasicoDownload(controller.state, controller.actions, modifier)
+    LocalDesignScreens.current.Download(controller.state, controller.actions, modifier)
 }
 
 @OptIn(ExperimentalLayoutApi::class)

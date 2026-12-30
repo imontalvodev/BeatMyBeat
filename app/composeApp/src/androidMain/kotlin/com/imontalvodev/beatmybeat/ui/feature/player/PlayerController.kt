@@ -44,6 +44,7 @@ import java.net.URLDecoder
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.imontalvodev.beatmybeat.R
 import com.imontalvodev.beatmybeat.ui.data.DeviceTrack
+import com.imontalvodev.beatmybeat.shared.lyrics.LrcParser
 import com.imontalvodev.beatmybeat.shared.lyrics.isLyricsNetworkFailure
 import com.imontalvodev.beatmybeat.ui.network.LyricsCache
 import com.imontalvodev.beatmybeat.ui.network.LyricsFetchCoordinator
@@ -518,6 +519,14 @@ internal fun rememberPlayerController(
         photoPicker.launch(
             androidx.activity.result.PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly),
         )
+    }
+
+    // Selector de foto: galería, portada de una canción de la lista o quitar.
+    var photoPickerPlaylistId by rememberSaveable { mutableStateOf<Long?>(null) }
+    var songCovers by remember { mutableStateOf<List<DeviceTrack>>(emptyList()) }
+    var loadingSongCovers by remember { mutableStateOf(false) }
+    fun closePhotoPicker() {
+        photoPickerPlaylistId = null
     }
 
     var playlistRenameDialogId by remember { mutableStateOf<Long?>(null) }
@@ -1704,6 +1713,59 @@ internal fun rememberPlayerController(
     val canDeleteLyrics =
         !lyricsLoadingForCurrent && lyricsState is LyricsUiState.Ready
 
+    // Carátulas para el selector de foto: se leen una a una y se publican según aparecen.
+    val photoPickerPlaylist = playlists.firstOrNull { it.id == photoPickerPlaylistId }
+    LaunchedEffect(photoPickerPlaylistId, photoPickerPlaylist?.songIds, deviceTracks) {
+        songCovers = emptyList()
+        val songIds = photoPickerPlaylist?.songIds ?: run {
+            loadingSongCovers = false
+            return@LaunchedEffect
+        }
+        loadingSongCovers = true
+        val collector = SongCoverCollector()
+        playlistTracksForCovers(songIds, deviceTracks).forEach { track ->
+            val bytes = withContext(Dispatchers.IO) {
+                PlaybackArtworkHelper.resolveArtworkBytes(context, track.uri)
+            }
+            if (collector.add(track, bytes)) songCovers = collector.covers
+        }
+        loadingSongCovers = false
+    }
+    BackHandler(enabled = photoPickerPlaylist != null) { closePhotoPicker() }
+
+    fun useSongCover(playlistId: Long, track: DeviceTrack) {
+        coverScope.launch {
+            val bytes = withContext(Dispatchers.IO) {
+                PlaybackArtworkHelper.resolveArtworkBytes(context, track.uri)
+            }
+            val path = bytes?.takeIf { it.isNotEmpty() }
+                ?.let { PlaylistCovers.importBytes(context, playlistId, it) }
+            if (path != null) {
+                viewModel.setPlaylistCover(playlistId, path)
+                closePhotoPicker()
+            } else {
+                showToast(coverErrorText)
+            }
+        }
+    }
+
+    // Letra en pantalla aparte: solo existe con el reproductor abierto, y Atrás la cierra primero.
+    var lyricsOpen by remember { mutableStateOf(false) }
+    LaunchedEffect(isExpanded) { if (!isExpanded) lyricsOpen = false }
+    BackHandler(enabled = isExpanded && lyricsOpen) { lyricsOpen = false }
+
+    val syncedLrc = (lyricsState as? LyricsUiState.Ready)?.syncedLrc
+    val syncedLines = remember(syncedLrc) { syncedLrc?.let { LrcParser.parse(it) }.orEmpty() }
+    val hasSyncedLyrics = syncedLines.isNotEmpty()
+    val hasWordTimings = remember(syncedLines) { syncedLines.any { it.words.isNotEmpty() } }
+    // El modo karaoke vive en el ViewModel y sobrevive al cambio de canción, pero no tiene sentido
+    // sin letra sincronizada: en ese caso se apaga solo.
+    LaunchedEffect(isExpanded, hasSyncedLyrics, karaokeMode) {
+        if (isExpanded && karaokeMode && !hasSyncedLyrics) viewModel.setKaraokeMode(false)
+    }
+
+    var sleepSheetOpen by remember { mutableStateOf(false) }
+
     // displayQueue: en shuffle muestra el resto del orden aleatorio derivado de la
     // posición real de currentTrack (más reactivo que shuffleIndex). El reordenado
     // por arrastre solo tiene sentido fuera de shuffle: ahí displayQueue es
@@ -1745,6 +1807,16 @@ internal fun rememberPlayerController(
             playlists = playlists,
             selectedPlaylistId = selectedPlaylistId,
             detailOpen = playlistDetailOpen,
+            photoPicker = photoPickerPlaylist?.let { playlist ->
+                PlaylistPhotoState(
+                    playlistId = playlist.id,
+                    playlistName = playlist.name,
+                    coverPath = playlist.coverPath,
+                    songCount = playlist.songIds.size,
+                    songCovers = songCovers,
+                    loadingCovers = loadingSongCovers,
+                )
+            },
         ),
         nowPlaying = NowPlayingState(
             track = currentTrack,
@@ -1762,6 +1834,9 @@ internal fun rememberPlayerController(
             karaokeMode = karaokeMode,
             karaokePitchSemitones = karaokePitchSemitones,
             karaokeSpeed = karaokeSpeed,
+            syncedLines = syncedLines,
+            hasWordTimings = hasWordTimings,
+            open = isExpanded && lyricsOpen,
         ),
         queue = QueueState(
             open = queueSheetOpen,
@@ -1788,6 +1863,7 @@ internal fun rememberPlayerController(
         sleepTimer = SleepTimerState(
             timer = sleepTimer,
             available = boundService != null,
+            sheetOpen = sleepSheetOpen,
         ),
         progress = progress,
     )
@@ -1848,8 +1924,17 @@ internal fun rememberPlayerController(
             createEmpty = ::createEmptyPlaylist,
             requestRename = ::requestRenamePlaylist,
             requestDelete = { id -> playlistDeleteDialogId = id },
-            changeCover = { id -> requestPlaylistCover(id) },
-            removeCover = { id -> viewModel.setPlaylistCover(id, null) },
+            changeCover = { id ->
+                closePhotoPicker()
+                requestPlaylistCover(id)
+            },
+            removeCover = { id ->
+                closePhotoPicker()
+                viewModel.setPlaylistCover(id, null)
+            },
+            openPhotoPicker = { id -> photoPickerPlaylistId = id },
+            closePhotoPicker = ::closePhotoPicker,
+            useSongCover = ::useSongCover,
             move = { from, to -> viewModel.movePlaylist(from, to) },
         ),
         playback = PlaybackActions(
@@ -1876,6 +1961,8 @@ internal fun rememberPlayerController(
             },
             refresh = { currentTrack?.let { downloadLyricsIfNeeded(it, forceRefresh = true) } },
             delete = { currentTrack?.let { deleteLyricsForTrack(it) } },
+            open = { lyricsOpen = true },
+            close = { lyricsOpen = false },
             setKaraokeMode = { viewModel.setKaraokeMode(it) },
             setKaraokePitch = { viewModel.setKaraokePitchSemitones(it) },
             setKaraokeSpeed = { viewModel.setKaraokeSpeed(it) },
@@ -1989,9 +2076,20 @@ internal fun rememberPlayerController(
             dismissRename = { playlistRenameDialogId = null },
         ),
         sleepTimer = SleepTimerActions(
-            setMinutes = { boundService?.setSleepTimer(it) },
-            setEndOfTrack = { boundService?.setSleepTimerEndOfTrack() },
-            cancel = { boundService?.cancelSleepTimer() },
+            openSheet = { sleepSheetOpen = true },
+            closeSheet = { sleepSheetOpen = false },
+            setMinutes = {
+                boundService?.setSleepTimer(it)
+                sleepSheetOpen = false
+            },
+            setEndOfTrack = {
+                boundService?.setSleepTimerEndOfTrack()
+                sleepSheetOpen = false
+            },
+            cancel = {
+                boundService?.cancelSleepTimer()
+                sleepSheetOpen = false
+            },
         ),
     )
 

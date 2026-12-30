@@ -103,7 +103,7 @@ internal fun SleepTimerStatus(modifier: Modifier = Modifier) {
 }
 
 @Composable
-private fun SleepTimerDialog(
+internal fun SleepTimerDialog(
     current: SleepTimer?,
     onSelectMinutes: (Int) -> Unit,
     onSelectEndOfTrack: () -> Unit,

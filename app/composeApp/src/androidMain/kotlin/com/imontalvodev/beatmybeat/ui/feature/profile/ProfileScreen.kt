@@ -80,6 +80,9 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.imontalvodev.beatmybeat.R
+import com.imontalvodev.beatmybeat.ui.design.AppDesign
+import com.imontalvodev.beatmybeat.ui.design.LocalDesignScreens
+import com.imontalvodev.beatmybeat.ui.theme.ModeChip
 import com.imontalvodev.beatmybeat.ui.theme.AppText
 import com.imontalvodev.beatmybeat.ui.theme.AppLogo
 import com.imontalvodev.beatmybeat.ui.theme.currentBeatMyBeatThemeProfile
@@ -96,6 +99,10 @@ fun ProfileScreen(
     storageLocationLabel: String = "Music/BeatMyBeat/",
     onPickStorageLocation: () -> Unit = {},
     onOpenStorageFolder: () -> Unit = {},
+    design: AppDesign = AppDesign.Portada,
+    onSelectDesign: (AppDesign) -> Unit = {},
+    userChoseTheme: Boolean = false,
+    onUseDesignPalette: () -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     val controller = rememberSettingsController(
@@ -109,8 +116,12 @@ fun ProfileScreen(
         storageLocationLabel = storageLocationLabel,
         onPickStorageLocation = onPickStorageLocation,
         onOpenStorageFolder = onOpenStorageFolder,
+        design = design,
+        onSelectDesign = onSelectDesign,
+        userChoseTheme = userChoseTheme,
+        onUseDesignPalette = onUseDesignPalette,
     )
-    ClasicoSettings(controller.state, controller.actions, modifier)
+    LocalDesignScreens.current.Settings(controller.state, controller.actions, modifier)
 }
 
 @Composable
@@ -162,6 +173,8 @@ internal fun ClasicoSettings(
             )
             Spacer(modifier = Modifier.height(Spacing.md))
         }
+        DesignSelector(selected = state.design, onSelect = actions.selectDesign)
+        Spacer(modifier = Modifier.height(Spacing.md))
         SettingsGroup {
             ProfileOption(
                 label = stringResource(R.string.profile_customize_background),
@@ -273,6 +286,43 @@ internal fun ClasicoSettings(
                 }
             },
         )
+    }
+}
+
+/** Fila para elegir el diseño de la app. */
+@Composable
+private fun DesignSelector(selected: AppDesign, onSelect: (AppDesign) -> Unit) {
+    SettingsGroup {
+        Column(
+            modifier = Modifier.padding(Spacing.lg),
+            verticalArrangement = Arrangement.spacedBy(Spacing.sm),
+        ) {
+            Text(
+                text = stringResource(R.string.design_selector_title),
+                style = MaterialTheme.typography.bodyLarge,
+            )
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .selectableGroup(),
+                horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
+            ) {
+                AppDesign.entries.forEach { design ->
+                    ModeChip(
+                        text = stringResource(
+                            when (design) {
+                                AppDesign.Portada -> R.string.design_name_portada
+                                AppDesign.Casete -> R.string.design_name_casete
+                                AppDesign.Album -> R.string.design_name_album
+                            },
+                        ),
+                        selected = design == selected,
+                        onClick = { onSelect(design) },
+                        modifier = Modifier.weight(1f),
+                    )
+                }
+            }
+        }
     }
 }
 

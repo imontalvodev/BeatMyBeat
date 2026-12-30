@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.core.content.ContextCompat
+import com.imontalvodev.beatmybeat.ui.design.LocalDesignScreens
 import com.imontalvodev.beatmybeat.service.PlaybackService
 
 internal fun Context.sendPlaybackForegroundAction(action: String) {
@@ -28,12 +29,17 @@ fun PlayerScreen(
     val state = controller.state
     val actions = controller.actions
 
+    val design = LocalDesignScreens.current
+
     Box(modifier = modifier.fillMaxSize()) {
-        ClasicoLibrary(state, actions, Modifier.fillMaxSize())
+        design.Library(state, actions, Modifier.fillMaxSize())
         if (state.library.isEmpty) return@Box
-        if (state.nowPlaying.expanded) ClasicoNowPlaying(state, actions, Modifier.fillMaxSize())
-        if (state.queue.open) ClasicoQueue(state, actions)
-        if (state.addToPlaylist.open) ClasicoAddToPlaylist(state, actions)
-        ClasicoLibraryDialogs(state, actions)
+        if (state.nowPlaying.expanded) design.NowPlaying(state, actions, Modifier.fillMaxSize())
+        if (state.lyrics.open) design.Lyrics(state, actions, Modifier.fillMaxSize())
+        if (state.queue.open) design.Queue(state, actions)
+        if (state.sleepTimer.sheetOpen) design.SleepTimer(state, actions)
+        if (state.playlists.photoPicker != null) design.PlaylistPhotoPicker(state, actions)
+        if (state.addToPlaylist.open) design.AddToPlaylist(state, actions)
+        design.LibraryDialogs(state, actions)
     }
 }

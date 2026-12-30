@@ -62,6 +62,13 @@ private fun JSONObject.optArgbLong(key: String, default: Long): Long {
     }
 }
 
+/**
+ * Si el usuario eligió el tema a propósito. Antes de guardarse este dato (versiones anteriores a
+ * los diseños) solo cuenta como elección un tema activo distinto del que venía por defecto.
+ */
+internal fun resolveUserChoseTheme(stored: Boolean?, activeProfileId: String?, defaultProfileId: String): Boolean =
+    stored ?: (activeProfileId != null && activeProfileId != defaultProfileId)
+
 class ThemeProfilesStore(private val context: Context) {
     private val prefs = context.getSharedPreferences("beatmybeat_theme_profiles", Context.MODE_PRIVATE)
 
@@ -150,6 +157,16 @@ class ThemeProfilesStore(private val context: Context) {
         return resolved
     }
 
+    fun loadUserChoseTheme(): Boolean = resolveUserChoseTheme(
+        stored = if (prefs.contains(KEY_USER_CHOSE)) prefs.getBoolean(KEY_USER_CHOSE, false) else null,
+        activeProfileId = loadActiveProfileId(),
+        defaultProfileId = NeonMintProfile.id,
+    )
+
+    fun saveUserChoseTheme(chosen: Boolean) {
+        prefs.edit().putBoolean(KEY_USER_CHOSE, chosen).apply()
+    }
+
     fun defaultProfiles(): List<BeatMyBeatThemeProfile> = BuiltinProfiles
 
     /**
@@ -169,6 +186,7 @@ class ThemeProfilesStore(private val context: Context) {
         private const val KEY_BUILTINS_V14 = "builtin_profiles_v14_added"
         private const val KEY_PROFILES = "profiles_json"
         private const val KEY_ACTIVE_ID = "active_profile_id"
+        private const val KEY_USER_CHOSE = "theme_chosen_by_user"
     }
 }
 

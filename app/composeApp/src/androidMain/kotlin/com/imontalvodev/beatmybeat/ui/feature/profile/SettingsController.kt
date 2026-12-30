@@ -16,6 +16,11 @@ import com.imontalvodev.beatmybeat.BuildConfig
 import com.imontalvodev.beatmybeat.LocalSnackbarHostState
 import com.imontalvodev.beatmybeat.R
 import com.imontalvodev.beatmybeat.core.VersionCompare
+import androidx.lifecycle.viewmodel.compose.viewModel
+import com.imontalvodev.beatmybeat.ui.design.AppDesign
+import com.imontalvodev.beatmybeat.ui.feature.analyze.LyricsBatchState
+import com.imontalvodev.beatmybeat.ui.feature.analyze.rememberLyricsBatch
+import com.imontalvodev.beatmybeat.ui.feature.player.PlayerViewModel
 import com.imontalvodev.beatmybeat.ui.network.GitHubReleaseInfo
 import com.imontalvodev.beatmybeat.ui.network.ReleaseUpdateClient
 import com.imontalvodev.beatmybeat.ui.theme.BeatMyBeatThemeProfile
@@ -36,6 +41,11 @@ internal data class SettingsUiState(
     val checkingUpdates: Boolean,
     /** Versión nueva encontrada: toca mostrar `ReleaseUpdateDialog`. */
     val pendingUpdate: GitHubReleaseInfo?,
+    val design: AppDesign,
+    /** El diseño usa su paleta propia porque el usuario no ha elegido ningún tema. */
+    val usingDesignPalette: Boolean,
+    /** Null hasta que se pide con [SettingsActions.loadLyricsStats]. */
+    val lyricsBatch: LyricsBatchState?,
 )
 
 internal class SettingsActions(
@@ -54,6 +64,13 @@ internal class SettingsActions(
     val openSourceCode: () -> Unit,
     val openPrivacyPolicy: () -> Unit,
     val openLicense: () -> Unit,
+    val selectDesign: (AppDesign) -> Unit,
+    /** Olvida el tema elegido y vuelve a la paleta del diseño. */
+    val useDesignPalette: () -> Unit,
+    /** Empieza a contar las letras que faltan; llamarlo solo si el diseño las ofrece en Ajustes. */
+    val loadLyricsStats: () -> Unit,
+    val startLyricsBatch: () -> Unit,
+    val cancelLyricsBatch: () -> Unit,
 )
 
 internal class SettingsController(
@@ -74,6 +91,10 @@ internal fun rememberSettingsController(
     storageLocationLabel: String,
     onPickStorageLocation: () -> Unit,
     onOpenStorageFolder: () -> Unit,
+    design: AppDesign,
+    onSelectDesign: (AppDesign) -> Unit,
+    userChoseTheme: Boolean,
+    onUseDesignPalette: () -> Unit,
 ): SettingsController {
     val context = LocalContext.current
     val resources = LocalResources.current
@@ -101,6 +122,13 @@ internal fun rememberSettingsController(
         languageOptions.firstOrNull { it.first == tag }?.second
     }
 
+    var lyricsStatsRequested by remember { mutableStateOf(false) }
+    val lyricsBatch = if (lyricsStatsRequested) {
+        rememberLyricsBatch(active = true, playerViewModel = viewModel<PlayerViewModel>())
+    } else {
+        null
+    }
+
     val state = SettingsUiState(
         versionName = BuildConfig.VERSION_NAME,
         storageLocationLabel = storageLocationLabel,
@@ -111,6 +139,9 @@ internal fun rememberSettingsController(
         languageDialogOpen = showLanguageDialog,
         checkingUpdates = checkingUpdates,
         pendingUpdate = pendingUpdate,
+        design = design,
+        usingDesignPalette = !userChoseTheme,
+        lyricsBatch = lyricsBatch?.state,
     )
 
     val actions = SettingsActions(
@@ -152,6 +183,11 @@ internal fun rememberSettingsController(
         openSourceCode = { context.openUrl("https://github.com/imontalvodev/BeatMyBeat") },
         openPrivacyPolicy = { context.openUrl("https://github.com/imontalvodev/BeatMyBeat/blob/main/PRIVACY.md") },
         openLicense = { context.openUrl("https://github.com/imontalvodev/BeatMyBeat/blob/main/LICENSE") },
+        selectDesign = onSelectDesign,
+        useDesignPalette = onUseDesignPalette,
+        loadLyricsStats = { lyricsStatsRequested = true },
+        startLyricsBatch = { lyricsBatch?.start?.invoke() },
+        cancelLyricsBatch = { lyricsBatch?.cancel?.invoke() },
     )
 
     return SettingsController(state, actions)

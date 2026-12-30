@@ -4,6 +4,7 @@ import android.graphics.Bitmap
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.State
+import com.imontalvodev.beatmybeat.shared.lyrics.LrcLine
 import com.imontalvodev.beatmybeat.shared.playback.SleepTimer
 import com.imontalvodev.beatmybeat.ui.data.DeviceTrack
 
@@ -73,6 +74,20 @@ internal data class PlaylistsState(
     val playlists: List<PlayerViewModel.PlaylistEntity>,
     val selectedPlaylistId: Long?,
     val detailOpen: Boolean,
+    /** Selector de foto abierto, o null. */
+    val photoPicker: PlaylistPhotoState?,
+)
+
+@Immutable
+internal data class PlaylistPhotoState(
+    val playlistId: Long,
+    val playlistName: String,
+    /** Foto actual, o null si usa la portada automática. */
+    val coverPath: String?,
+    val songCount: Int,
+    /** Canciones de la lista con carátula propia (sin imágenes repetidas). */
+    val songCovers: List<DeviceTrack>,
+    val loadingCovers: Boolean,
 )
 
 @Immutable
@@ -94,6 +109,12 @@ internal data class LyricsState(
     val karaokeMode: Boolean,
     val karaokePitchSemitones: Float,
     val karaokeSpeed: Float,
+    /** Líneas con marca de tiempo; vacía si la letra no está sincronizada (entonces no hay karaoke). */
+    val syncedLines: List<LrcLine>,
+    /** La fuente trae tiempos por palabra; si no, el resaltado avanza línea a línea. */
+    val hasWordTimings: Boolean,
+    /** Pantalla de letra abierta, para los diseños que la separan del reproductor. */
+    val open: Boolean,
 )
 
 @Immutable
@@ -136,6 +157,7 @@ internal data class SleepTimerState(
     /** Temporizador activo; el tiempo restante se calcula con `rememberSleepTimerRemainingMs`. */
     val timer: SleepTimer?,
     val available: Boolean,
+    val sheetOpen: Boolean,
 )
 
 /** Estado de una biblioteca sin canciones: solo cuentan el permiso y si se está escaneando. */
@@ -161,12 +183,12 @@ internal fun emptyLibraryState(
         playlistListState = playlistListState,
     ),
     selection = SelectionState(false, emptySet(), emptyList(), false),
-    playlists = PlaylistsState(emptyList(), null, false),
+    playlists = PlaylistsState(emptyList(), null, false, null),
     nowPlaying = NowPlayingState(null, null, false, false, false, RepeatMode.OFF, false),
-    lyrics = LyricsState(LyricsUiState.Idle, false, false, false, 0f, 1f),
+    lyrics = LyricsState(LyricsUiState.Idle, false, false, false, 0f, 1f, emptyList(), false, false),
     queue = QueueState(false, null, emptyList(), 0, false),
     addToPlaylist = AddToPlaylistState(false, emptyList(), emptySet(), "", "", false),
     dialogs = LibraryDialogsState(null, null, null, null, ""),
-    sleepTimer = SleepTimerState(null, false),
+    sleepTimer = SleepTimerState(null, false, false),
     progress = progress,
 )

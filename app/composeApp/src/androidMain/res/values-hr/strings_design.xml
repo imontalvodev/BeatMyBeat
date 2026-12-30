@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="design_selector_title">Dizajn aplikacije</string>
+    <string name="design_name_portada">Omot</string>
+    <string name="design_name_casete">Kazeta</string>
+    <string name="design_name_album">Album</string>
+    <string name="design_photo_title">Fotografija za „%1$s“</string>
+    <string name="design_photo_gallery">Odaberi iz galerije</string>
+    <string name="design_photo_gallery_hint">Izrezuje se u kvadrat i sprema u aplikaciji</string>
+    <string name="design_photo_from_song">Koristi omot pjesme</string>
+    <string name="design_photo_no_covers">Pjesme na ovom popisu nemaju omot</string>
+    <string name="design_photo_remove">Ukloni fotografiju</string>
+    <string name="design_photo_remove_hint">Vraća automatski omot</string>
+    <string name="design_download_downloading">Preuzimanje</string>
+    <string name="design_download_queued">U redu čekanja</string>
+    <string name="design_download_in_library">U tvojoj knjižnici</string>
+</resources>

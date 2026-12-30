@@ -4,11 +4,9 @@ import com.imontalvodev.beatmybeat.shared.download.DownloadFormat
 import android.widget.Toast
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
@@ -25,12 +23,7 @@ import com.imontalvodev.beatmybeat.service.QueuedTrack
 import com.imontalvodev.beatmybeat.shared.youtube.ParsedYouTubeInput
 import com.imontalvodev.beatmybeat.shared.youtube.parseYouTubeInput
 import com.imontalvodev.beatmybeat.download.ActiveDownloadUiState
-import com.imontalvodev.beatmybeat.download.ActiveLyricsBatchUiState
 import com.imontalvodev.beatmybeat.download.DownloadProgressBus
-import com.imontalvodev.beatmybeat.download.LyricsLibraryStats
-import com.imontalvodev.beatmybeat.download.LyricsLibraryStatsCalculator
-import com.imontalvodev.beatmybeat.download.LyricsProgressBus
-import com.imontalvodev.beatmybeat.service.LyricsBatchService
 import com.imontalvodev.beatmybeat.ui.feature.player.PlayerViewModel
 import com.imontalvodev.beatmybeat.ui.network.fetchYouTubeSongMetadata
 import android.content.res.Resources
@@ -44,6 +37,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import androidx.compose.runtime.Immutable
+import com.imontalvodev.beatmybeat.ui.data.DeviceTrack
 
 internal data class PreviewTrack(
     val videoId: String,
@@ -52,22 +46,6 @@ internal data class PreviewTrack(
     val thumbnailUrl: String,
     val album: String = "",
 )
-
-/** Lote de letras de la biblioteca: se muestra en Descargar. */
-@Immutable
-internal data class LyricsBatchState(
-    /** Lote en marcha, o null. */
-    val activeBatch: ActiveLyricsBatchUiState?,
-    val librarySyncing: Boolean,
-    val statsLoading: Boolean,
-    val stats: LyricsLibraryStats?,
-    val hasTracks: Boolean,
-) {
-    val inProgress: Boolean get() = activeBatch != null
-
-    val canStart: Boolean
-        get() = !inProgress && !librarySyncing && !statsLoading && (stats?.eligibleTracks ?: 0) > 0
-}
 
 @Immutable
 internal data class DownloadUiState(
@@ -92,6 +70,10 @@ internal data class DownloadUiState(
     /** Peticiones en cola detrás de la activa; el servicio solo publica cuántas son. */
     val queuedDownloads: Int,
     val lyricsBatch: LyricsBatchState,
+    /** Canciones del dispositivo, para marcar las que ya se tienen. */
+    val libraryTracks: List<DeviceTrack>,
+    /** Vídeos cuya descarga se ha pedido desde esta pantalla. */
+    val requestedVideoIds: Set<String>,
 )
 
 internal class DownloadActions(
@@ -112,6 +94,8 @@ internal class DownloadActions(
     val cancelDownload: () -> Unit,
     val startLyricsBatch: () -> Unit,
     val cancelLyricsBatch: () -> Unit,
+    /** Vuelve a escanear el dispositivo (p. ej. al terminar una descarga). */
+    val refreshLibrary: () -> Unit,
 )
 
 internal class DownloadController(
@@ -143,35 +127,16 @@ internal fun rememberDownloadController(): DownloadController {
 
     val activeDownload by DownloadProgressBus.state.collectAsState()
     val queuedDownloads by DownloadProgressBus.queued.collectAsState()
-    val activeLyricsBatch by LyricsProgressBus.state.collectAsState()
-    val lyricsBatchInProgress = activeLyricsBatch != null
-
     val playerViewModel: PlayerViewModel = viewModel()
     val deviceTracks by playerViewModel.tracks.collectAsState()
     val librarySyncing by playerViewModel.librarySyncing.collectAsState()
-    var lyricsStats by remember { mutableStateOf<LyricsLibraryStats?>(null) }
-    var lyricsStatsLoading by remember { mutableStateOf(false) }
-
     val context = LocalContext.current
     val resources = LocalResources.current
     fun showSnack(message: String) {
         Toast.makeText(context.applicationContext, message, Toast.LENGTH_SHORT).show()
     }
 
-    LaunchedEffect(mode) {
-        if (mode == "lyrics") {
-            playerViewModel.syncLibrary(auto = true)
-        }
-    }
-
-    LaunchedEffect(mode, deviceTracks, librarySyncing, activeLyricsBatch) {
-        if (mode != "lyrics" || librarySyncing || activeLyricsBatch != null) return@LaunchedEffect
-        lyricsStatsLoading = true
-        lyricsStats = withContext(Dispatchers.IO) {
-            LyricsLibraryStatsCalculator.compute(context.applicationContext, deviceTracks)
-        }
-        lyricsStatsLoading = false
-    }
+    val lyricsBatch = rememberLyricsBatch(active = mode == "lyrics", playerViewModel = playerViewModel)
 
     fun startDownload(
         title: String,
@@ -180,6 +145,7 @@ internal fun rememberDownloadController(): DownloadController {
         videoId: String,
         thumbnailUrl: String,
     ) {
+        form.requestedVideoIds.value += videoId
         SongDownloadService.enqueueDownload(
             context = context,
             title = title,
@@ -209,13 +175,9 @@ internal fun rememberDownloadController(): DownloadController {
         selectedFormat = selectedFormat,
         activeDownload = activeDownload,
         queuedDownloads = queuedDownloads,
-        lyricsBatch = LyricsBatchState(
-            activeBatch = activeLyricsBatch,
-            librarySyncing = librarySyncing,
-            statsLoading = lyricsStatsLoading,
-            stats = lyricsStats,
-            hasTracks = deviceTracks.isNotEmpty(),
-        ),
+        lyricsBatch = lyricsBatch.state,
+        libraryTracks = deviceTracks,
+        requestedVideoIds = form.requestedVideoIds.value,
     )
 
     val actions = DownloadActions(
@@ -263,6 +225,7 @@ internal fun rememberDownloadController(): DownloadController {
                 val t = urlPreviewTracks[0]
                 startDownload(t.title, t.artist, t.album, t.videoId, t.thumbnailUrl)
             } else {
+                form.requestedVideoIds.value += urlPreviewTracks.map { it.videoId }
                 SongDownloadService.enqueuePlaylistDownload(
                     context = context,
                     tracks = urlPreviewTracks.map {
@@ -279,11 +242,9 @@ internal fun rememberDownloadController(): DownloadController {
             showSnack(resources.getString(R.string.download_started_background))
         },
         cancelDownload = { SongDownloadService.cancelDownload(context) },
-        startLyricsBatch = {
-            LyricsBatchService.enqueueBatch(context)
-            showSnack(resources.getString(R.string.lyrics_batch_started_background))
-        },
-        cancelLyricsBatch = { LyricsBatchService.cancelBatch(context) },
+        startLyricsBatch = lyricsBatch.start,
+        cancelLyricsBatch = lyricsBatch.cancel,
+        refreshLibrary = { playerViewModel.syncLibrary(auto = true) },
     )
 
     return DownloadController(state, actions)
@@ -306,6 +267,7 @@ internal class AnalyzeFormState : ViewModel() {
     val urlPreviewTitle = mutableStateOf("")
     val urlPreviewTracks = mutableStateOf<List<PreviewTrack>>(emptyList())
     val urlPreviewError = mutableStateOf<String?>(null)
+    val requestedVideoIds = mutableStateOf<Set<String>>(emptySet())
 
     private var searchJob: Job? = null
     private var resolveJob: Job? = null

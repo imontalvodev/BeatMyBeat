@@ -332,11 +332,6 @@ internal fun ExpandedPlayerOverlay(
             // para que el usuario no lo lea como un fallo de sincronía (ver LrcLine.words).
             val hasWordTimings = remember(syncedLines) { syncedLines.any { it.words.isNotEmpty() } }
 
-            // El modo karaoke vive en el ViewModel y sobrevive al cambio de canción, pero no
-            // tiene sentido sin letra sincronizada: en ese caso se apaga solo.
-            LaunchedEffect(hasSyncedLyrics, karaokeMode) {
-                if (karaokeMode && !hasSyncedLyrics) onKaraokeModeChange(false)
-            }
             val karaokeActive = karaokeMode && hasSyncedLyrics
 
             Row(
