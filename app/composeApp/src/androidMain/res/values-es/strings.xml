@@ -47,7 +47,6 @@
     <string name="lyrics_batch_cancelled">Descarga de letras cancelada.</string>
     <string name="lyrics_batch_started_background">Descarga de letras iniciada en segundo plano.</string>
     <string name="analyze_url_label">URL de YouTube o YouTube Music</string>
-    <string name="analyze_url_placeholder">Pega aquí el enlace de playlist, álbum o canción</string>
     <string name="analyze_song_title_placeholder">Título de la canción</string>
     <string name="analyze_artist_placeholder">Artista (recomendado)</string>
     <string name="analyze_album_placeholder">Álbum (opcional)</string>
@@ -126,7 +125,6 @@
     <string name="analyze_url_invalid_format">Formato inválido. Usa una URL completa de YouTube o YouTube Music.</string>
     <string name="analyze_url_host_not_allowed">Solo se admiten enlaces de YouTube o YouTube Music.</string>
     <string name="analyze_url_invalid_generic">URL no válida. Introduce un enlace de playlist/álbum o de canción de YouTube/YT Music.</string>
-    <string name="analyze_results_title">Resultados</string>
     <string name="analyze_search_source_ytmusic">YT Music</string>
     <string name="analyze_search_source_youtube">YouTube</string>
     <string name="analyze_no_title">Sin título</string>
@@ -184,7 +182,6 @@
     <string name="player_edit_playlist_name">Nombre de la playlist</string>
     <string name="player_edit_playlist_invalid_name">Introduce un nombre válido.</string>
     <string name="player_save_button">Guardar</string>
-    <string name="player_create_playlist_button">Crear</string>
     <string name="player_edit_playlist_menu">Editar nombre</string>
     <string name="player_delete_playlist_menu">Eliminar playlist</string>
     <string name="player_default_playlist_name">Mi playlist</string>
@@ -246,11 +243,9 @@
     </plurals>
     <string name="analyze_url_download_all">Descargar todo (%1$d)</string>
     <string name="analyze_url_download_single">Descargar</string>
-    <string name="player_karaoke_mode">Modo karaoke</string>
     <string name="player_karaoke_mode_line_sync">Modo karaoke · por línea</string>
     <string name="player_karaoke_enter_cd">Activar modo karaoke</string>
     <string name="player_karaoke_exit_cd">Salir del modo karaoke</string>
-    <string name="player_karaoke_tuning_summary">Tono %1$s · %2$s</string>
     <string name="player_karaoke_tuning_reset">Restablecer</string>
     <string name="player_karaoke_pitch_label">Tono</string>
     <string name="player_karaoke_speed_label">Velocidad</string>
@@ -270,7 +265,6 @@
     <string name="player_playlists_empty">Aún no tienes playlists</string>
     <string name="player_playlists_empty_body">Agrupa tus canciones favoritas y escúchalas cuando quieras.</string>
     <string name="player_playlists_create_first">Crear playlist</string>
-    <string name="player_playlists_header">Mis playlists</string>
     <string name="player_playlist_options_cd">Opciones de playlist</string>
     <string name="player_favorites_empty">Aún no tienes favoritos</string>
     <string name="player_favorites_empty_body">Toca el corazón en el reproductor para guardar una canción aquí.</string>
@@ -337,7 +331,6 @@
     <string name="splash_tagline">Tu música favorita, siempre contigo.</string>
     <string name="splash_subtitle">Descarga de YouTube y YouTube Music. Sin anuncios, sin servidor.</string>
     <string name="splash_enter">Entrar</string>
-    <string name="theme_preview_kicker">VISTA PREVIA · %1$s</string>
     <string name="analyze_in_progress">En curso</string>
     <string name="analyze_detected_badge">Detectado</string>
     <string name="analyze_clear_url_cd">Borrar enlace</string>

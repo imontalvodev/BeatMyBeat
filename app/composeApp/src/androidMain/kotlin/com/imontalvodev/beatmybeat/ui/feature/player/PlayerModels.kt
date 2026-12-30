@@ -5,7 +5,6 @@ import java.io.File
 import com.imontalvodev.beatmybeat.ui.data.DeviceTrack
 import org.json.JSONObject
 
-internal const val LIST_ARTWORK_MAX_PX = 160
 internal const val PLAYER_ARTWORK_MAX_PX = 512
 
 internal enum class RepeatMode { OFF, LIST, ONE }
@@ -165,4 +164,3 @@ internal fun formatMs(ms: Int): String {
     val seconds = totalSec % 60
     return "%d:%02d".format(minutes, seconds)
 }
-
