@@ -27,10 +27,11 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.platform.LocalWindowInfo
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
-import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -54,7 +55,7 @@ internal fun PortadaPlaylistPhotoPicker(state: PlayerUiState, actions: PlayerAct
     val tracksById = remember(state.library.tracks) { state.library.tracks.associateBy { it.id } }
     val colors = portadaBibCoverColors()
     var allCovers by remember { mutableStateOf(false) }
-    val screenHeight = LocalConfiguration.current.screenHeightDp.dp
+    val screenHeight = with(LocalDensity.current) { LocalWindowInfo.current.containerSize.height.toDp() }
 
     PortadaBibFullScreen(onDismiss = actions.playlists.closePhotoPicker) {
         Column(Modifier.fillMaxSize().background(portadaBibSheetColor())) {

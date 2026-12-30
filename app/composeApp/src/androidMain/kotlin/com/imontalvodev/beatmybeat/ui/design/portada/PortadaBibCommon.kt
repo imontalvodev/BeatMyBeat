@@ -27,6 +27,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -42,7 +43,6 @@ import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.graphics.vector.addPathNodes
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -323,6 +323,6 @@ internal fun PortadaBibFullScreen(onDismiss: () -> Unit, content: @Composable ()
 /** Poco ancho para el tamaño de letra: filas y mosaicos tienen que repartirse de otra forma. */
 @Composable
 internal fun portadaBibIsCramped(): Boolean =
-    LocalConfiguration.current.screenWidthDp / LocalDensity.current.fontScale < 260f
+    with(LocalDensity.current) { LocalWindowInfo.current.containerSize.width.toDp().value / fontScale < 260f }
 
 internal val PortadaBibPill = RoundedCornerShape(50)
