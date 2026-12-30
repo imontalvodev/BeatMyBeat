@@ -6,6 +6,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+## [1.5.3] — 2026-12-30
+
+### Fixed
+- **YouTube downloads and search.** Updated NewPipe Extractor from 0.27.2 to 0.27.3 to keep up with YouTube changes. No other changes.
+
 ### Added
 - **Three app designs to choose from in Settings.** *Cover* puts your artwork and photos full screen and is the new default, *Cassette* turns your library into tapes with real keys, and *Album* is light and tidy like a photo album. Switching does not stop the music.
 - Search results show what is downloading, queued or already in your library.
