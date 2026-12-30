@@ -13,6 +13,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.contentDescription
@@ -25,7 +26,6 @@ import com.imontalvodev.beatmybeat.service.PlaybackService
 import com.imontalvodev.beatmybeat.ui.feature.player.KaraokeTuning
 import com.imontalvodev.beatmybeat.ui.feature.player.PlayerActions
 import com.imontalvodev.beatmybeat.ui.feature.player.PlayerUiState
-import java.util.Locale
 import kotlin.math.roundToInt
 
 private const val SPEED_STEP = 0.05f
@@ -40,7 +40,7 @@ internal fun PortadaKaraokeControls(
     val pitch = state.lyrics.karaokePitchSemitones.roundToInt()
     val speed = state.lyrics.karaokeSpeed
     val pitchText = KaraokeTuning.semitoneLabel(pitch.toFloat())
-    val speedText = String.format(Locale.getDefault(), "%.2f×", speed)
+    val speedText = String.format(LocalConfiguration.current.locales[0], "%.2f×", speed)
     // Se redondea al paso para que la suma de decimales no derive (1,0999999…).
     fun step(direction: Int) = ((speed / SPEED_STEP).roundToInt() + direction) * SPEED_STEP
 
