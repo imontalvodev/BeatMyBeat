@@ -17,7 +17,6 @@ import com.imontalvodev.beatmybeat.ui.design.DesignThemeInput
 import com.imontalvodev.beatmybeat.ui.design.LocalDesignScreens
 import com.imontalvodev.beatmybeat.ui.design.SystemBarStyle
 import com.imontalvodev.beatmybeat.ui.design.screensFor
-import com.imontalvodev.beatmybeat.ui.theme.currentBeatMyBeatThemeProfile
 import android.content.Intent
 import android.net.Uri
 import android.os.Build
@@ -157,7 +156,11 @@ class MainActivity : AppCompatActivity() {
             val scope = rememberCoroutineScope()
 
             // Un único punto de llamada para todos los diseños: cambiar de diseño no desmonta la app.
-            BeatMyBeatTheme(themeProfile = designTheme.profile, typography = designTheme.typography) {
+            BeatMyBeatTheme(
+                themeProfile = designTheme.profile,
+                typography = designTheme.typography,
+                applySystemBars = false,
+            ) {
                 CompositionLocalProvider(
                     LocalSnackbarHostState provides snackbarHostState,
                     LocalDesignScreens provides screens,
@@ -429,12 +432,10 @@ class MainActivity : AppCompatActivity() {
     }
 }
 
-/** Va después de [BeatMyBeatTheme], así que manda sobre los iconos que este pone por defecto. */
+/** Iconos de las barras del sistema según el diseño y la pantalla. */
 @Composable
 private fun SystemBarsEffect(style: SystemBarStyle) {
     val view = LocalView.current
-    // Leer el perfil hace que el estilo se vuelva a aplicar cuando el tema cambia.
-    currentBeatMyBeatThemeProfile()
     if (view.isInEditMode) return
     SideEffect {
         val window = (view.context as? Activity)?.window ?: return@SideEffect
