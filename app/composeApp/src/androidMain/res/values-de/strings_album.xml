@@ -1,4 +1,33 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- Textos propios de este diseño. -->
+    <string name="album_cancel_all">Alle abbrechen</string>
+    <string name="album_new_playlist">Neue Playlist</string>
+    <string name="album_all_playlists">Alle Playlists</string>
+    <string name="album_back">Zurück</string>
+    <string name="album_close">Schließen</string>
+    <string name="album_search">Suchen</string>
+    <string name="album_show_favorites">Favoriten anzeigen</string>
+    <string name="album_show_all_songs">Alle Titel anzeigen</string>
+    <string name="album_hours_minutes">%1$d Std. %2$d Min.</string>
+    <string name="album_minutes">%1$d Min.</string>
+    <string name="album_playlist_options">Optionen für %1$s</string>
+    <string name="album_track_options">Optionen für %1$s</string>
+    <string name="album_use_this_cover">Cover von %1$s verwenden</string>
+    <string name="album_current_photo">Aktuelles Foto</string>
+    <string name="album_lyrics">Songtext</string>
+    <string name="album_karaoke">Karaoke</string>
+    <string name="album_sleep">Schlafen</string>
+    <string name="album_queue">Warteschlange</string>
+    <string name="album_seek">Position im Titel</string>
+    <string name="album_increase">%1$s erhöhen</string>
+    <string name="album_decrease">%1$s verringern</string>
+    <string name="album_only_lines">Dieser Songtext lässt sich nur zeilenweise hervorheben</string>
+    <string name="album_karaoke_needs_sync">Karaoke benötigt einen synchronisierten Songtext</string>
+    <string name="album_lyrics_options">Songtextoptionen</string>
+    <string name="album_lyrics_summary">%1$d Titel, %2$d mit Songtext, %3$d ausstehend</string>
+    <string name="album_lyrics_found">Gefunden: %1$d</string>
+    <string name="album_lyrics_background">Läuft im Hintergrund weiter, wenn du den Bildschirm verlässt</string>
+    <string name="album_queued_count">In der Warteschlange: %1$d</string>
+    <string name="album_download_song">%1$s herunterladen</string>
+    <string name="album_themes_note">Farbthemen gehören zum Design Portada.</string>
 </resources>

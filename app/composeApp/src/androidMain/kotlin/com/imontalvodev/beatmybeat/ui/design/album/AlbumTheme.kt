@@ -20,6 +20,8 @@ internal object AlbumColors {
     val Divider = Color(0xFFDCE3E7)
     val Ink = Color(0xFF14212B)
     val Muted = Color(0xFF51626E)
+    /** Texto secundario sobre el fondo teñido del reproductor. */
+    val MutedOnTint = Color(0xFF3C5460)
     val Red = Color(0xFFD83A2B)
     val RedDeep = Color(0xFFB82A1D)
     val Track = Color(0xFFA9CDD5)
