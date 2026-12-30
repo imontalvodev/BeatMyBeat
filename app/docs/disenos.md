@@ -13,7 +13,7 @@ Rutas relativas a `composeApp/src/androidMain/kotlin/com/imontalvodev/beatmybeat
 - `ui/design/DesignScreens.kt` es el contrato. `LocalDesignScreens` entrega el diseño activo.
 - Los controladores quedan por encima del cambio de diseño: cambiarlo no reinicia la reproducción
   ni la navegación. El desplazamiento que un dibujo guarde por su cuenta sí se pierde.
-- Los tres diseños delegan de momento en `ClasicoScreens`.
+- Los tres diseños cubren todo el contrato; la interfaz anterior ya no existe.
 
 ## Contrato
 
@@ -48,10 +48,9 @@ superpuestas se dibujan en un `Box` sobre `Library` y deben absorber los toques.
 - `state.progress` es un `State`: leer `.value` solo en el composable más pequeño que lo use.
 - Lógica nueva no va en el diseño. Si falta algo en el estado o las acciones, se añade en la base.
 - El botón Atrás ya lo gestiona el controlador (reproductor, letra, detalle de playlist, selección,
-  selector de foto). La cola y «Añadir a playlist» registran su `BackHandler` en el dibujo clásico:
-  un diseño propio debe registrar el suyo.
+  selector de foto). La cola y «Añadir a playlist» registran el suyo en cada diseño.
 - Carátulas fuera del reproductor: `rememberTrackArtwork(uri, maxPx)` (`ui/design/DesignArtwork.kt`).
-  Foto de playlist: `rememberPlaylistCover`. Mini reproductor global: `rememberMiniPlayer`.
+  Foto de playlist: `PlaylistCovers.file(coverPath)`. Mini reproductor global: `rememberMiniPlayer`.
 - Pantalla `Lyrics` aparte: abrirla con `actions.lyrics.open()` y cerrarla con `close()`.
 - Temporizador: abrirlo con `actions.sleepTimer.openSheet()`.
 - Lote de letras en Ajustes: llamar `actions.loadLyricsStats()` al mostrarlo.
@@ -59,8 +58,7 @@ superpuestas se dibujan en un `Box` sobre `Library` y deben absorber los toques.
 
 ## Tema propio
 
-Los tres diseños usan ya su paleta y tipografía. Las pantallas sin dibujar siguen delegando en el
-clásico, pero con los colores del diseño.
+Cada diseño define su paleta y tipografía en su `*Theme.kt`.
 
 Portada usa su paleta mientras el usuario no haya elegido o creado un tema
 (`SettingsUiState.usingDesignPalette`, `actions.useDesignPalette()` para volver). Casete y Álbum
@@ -70,7 +68,7 @@ usan paleta fija.
 
 En `ui/design/`. Nadie necesita editar `*Screens.kt` ni los archivos comunes.
 
-| Agente | Archivos Kotlin | Textos (`res/values*/`) |
+| Área | Archivos Kotlin | Textos (`res/values*/`) |
 | --- | --- | --- |
 | Portada A: biblioteca y barra | `portada/PortadaLibrary.kt`, `PortadaPlaylists.kt`, `PortadaBar.kt`, `PortadaTheme.kt` | `strings_portada_biblioteca.xml` |
 | Portada B: reproductor | `portada/PortadaNowPlaying.kt`, `PortadaLyrics.kt`, `PortadaQueue.kt`, `PortadaSleepTimer.kt` | `strings_portada_reproductor.xml` |
@@ -79,7 +77,7 @@ En `ui/design/`. Nadie necesita editar `*Screens.kt` ni los archivos comunes.
 | Álbum | todo `album/` salvo `AlbumScreens.kt` | `strings_album.xml` |
 
 Se pueden crear archivos nuevos dentro del propio paquete, con el prefijo del diseño (y, en
-Portada, sin reutilizar nombres de otro agente).
+Portada, sin repetir nombres).
 
 Comunes (no editar): `ui/design/*.kt`, `ui/feature/**`, `ui/theme/**`, `MainActivity.kt`,
 `res/font/`, `strings.xml`, `strings_design.xml`.
@@ -142,7 +140,7 @@ de nombre vacío o repetido).
 
 - Cerrar (y Atrás). Cabecera «reproduciendo desde la biblioteca».
 - Temporizador de apagado (con su estado visible) y botón de cola.
-- Carátula (con las ondas animadas del clásico), título, artista.
+- Carátula, título, artista.
 - Favorita, barra de avance con tiempos (arrastrar y soltar), aleatorio, anterior,
   reproducir/pausar, siguiente, repetición (no, lista, una).
 

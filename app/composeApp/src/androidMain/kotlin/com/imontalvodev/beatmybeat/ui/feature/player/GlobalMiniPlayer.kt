@@ -1,8 +1,6 @@
 package com.imontalvodev.beatmybeat.ui.feature.player
 
 import android.graphics.Bitmap
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.derivedStateOf
@@ -12,7 +10,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import com.imontalvodev.beatmybeat.R
@@ -20,7 +17,6 @@ import com.imontalvodev.beatmybeat.service.PlaybackArtworkHelper
 import com.imontalvodev.beatmybeat.service.PlaybackService
 import com.imontalvodev.beatmybeat.ui.network.ArtworkCache
 import com.imontalvodev.beatmybeat.ui.network.BitmapDecoding
-import com.imontalvodev.beatmybeat.ui.theme.Spacing
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -119,28 +115,5 @@ internal fun rememberMiniPlayer(onOpenPlayer: () -> Unit): MiniPlayerModel {
             PlayerExpandRequest.request()
             onOpenPlayer()
         },
-    )
-}
-
-/** Mini reproductor clásico para Descargar y Ajustes. */
-@Composable
-fun GlobalMiniPlayer(
-    onOpenPlayer: () -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    val model = rememberMiniPlayer(onOpenPlayer)
-    MiniPlayerBar(
-        modifier = modifier
-            .fillMaxWidth()
-            .padding(horizontal = Spacing.md, vertical = Spacing.xs),
-        title = model.title,
-        artist = model.artist,
-        isPlaying = model.isPlaying,
-        position = model.progress,
-        artwork = model.artwork,
-        progressAccessibilityLabel = model.progressAccessibilityLabel,
-        onTogglePlay = model.togglePlay,
-        onNext = model.next,
-        onOpenExpanded = model.open,
     )
 }

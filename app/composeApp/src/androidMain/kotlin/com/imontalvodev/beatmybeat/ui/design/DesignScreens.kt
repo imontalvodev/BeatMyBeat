@@ -90,4 +90,4 @@ internal fun screensFor(design: AppDesign): DesignScreens = when (design) {
     AppDesign.Album -> AlbumScreens
 }
 
-internal val LocalDesignScreens = staticCompositionLocalOf<DesignScreens> { ClasicoScreens }
+internal val LocalDesignScreens = staticCompositionLocalOf<DesignScreens> { PortadaScreens }
