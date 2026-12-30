@@ -105,7 +105,8 @@ private fun PortadaStepper(
             PortadaPlayerIconButton(
                 icon = Icons.Filled.Remove,
                 description = lessDescription,
-                onClick = { if (canLess) onLess() },
+                onClick = onLess,
+                enabled = canLess,
                 tint = if (canLess) ink else ink.copy(alpha = 0.38f),
             )
             Text(
@@ -126,7 +127,8 @@ private fun PortadaStepper(
             PortadaPlayerIconButton(
                 icon = Icons.Filled.Add,
                 description = moreDescription,
-                onClick = { if (canMore) onMore() },
+                onClick = onMore,
+                enabled = canMore,
                 tint = if (canMore) ink else ink.copy(alpha = 0.38f),
             )
         }

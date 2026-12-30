@@ -39,9 +39,11 @@ internal fun PortadaPlayerIconButton(
     iconSize: Dp = 24.dp,
     tint: Color = MaterialTheme.colorScheme.onSurface,
     container: Color = Color.Transparent,
+    enabled: Boolean = true,
 ) {
     IconButton(
         onClick = onClick,
+        enabled = enabled,
         modifier = modifier
             .size(size)
             .clip(CircleShape)

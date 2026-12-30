@@ -59,7 +59,7 @@ internal fun PortadaQueueRow(
     onRemove: (() -> Unit)?,
     onMoveUp: (() -> Unit)?,
     onMoveDown: (() -> Unit)?,
-    handle: Modifier?,
+    handleModifier: Modifier?,
     modifier: Modifier,
 ) {
     val up = stringResource(R.string.portada_rep_move_up)
@@ -95,9 +95,9 @@ internal fun PortadaQueueRow(
                 tint = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
-        if (handle != null) {
+        if (handleModifier != null) {
             // Con lector de pantalla se reordena desde las acciones de la fila, no arrastrando.
-            Box(handle.size(48.dp).clearAndSetSemantics { }, contentAlignment = Alignment.Center) {
+            Box(handleModifier.size(48.dp).clearAndSetSemantics { }, contentAlignment = Alignment.Center) {
                 Icon(Icons.Filled.DragHandle, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
@@ -112,7 +112,7 @@ private fun PortadaQueueTexts(track: DeviceTrack, titleColor: Color, modifier: M
             text = track.title.toTitleCaseSimple(),
             style = MaterialTheme.typography.titleMedium,
             color = titleColor,
-            maxLines = 1,
+            maxLines = 2,
             overflow = TextOverflow.Ellipsis,
         )
         Text(

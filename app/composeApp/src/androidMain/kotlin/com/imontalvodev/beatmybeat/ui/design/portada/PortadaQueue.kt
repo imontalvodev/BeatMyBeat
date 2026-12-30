@@ -145,7 +145,7 @@ internal fun PortadaQueue(state: PlayerUiState, actions: PlayerActions) {
                         onRemove = if (canEdit) ({ actions.queue.removeItem(index) }) else null,
                         onMoveUp = if (canEdit && index > 0) ({ move(index - 1) }) else null,
                         onMoveDown = if (canEdit && index < upNext.lastIndex) ({ move(index + 1) }) else null,
-                        handle = if (canEdit) {
+                        handleModifier = if (canEdit) {
                             Modifier.draggableHandle(
                                 onDragStarted = { dragStarted() },
                                 onDragStopped = actions.queue.moveFinished,
