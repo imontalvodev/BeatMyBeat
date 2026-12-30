@@ -1,5 +1,6 @@
 package com.imontalvodev.beatmybeat.ui.design.casete
 
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
@@ -55,6 +56,7 @@ internal fun <T> FolderTabs(
     onSelectedColor: Color = CaseteColors.Brown,
     idleColor: Color = CaseteColors.YellowDark,
 ) {
+    val side = if (LocalConfiguration.current.screenWidthDp < 360) 12.dp else 18.dp
     Row(
         modifier = modifier
             .horizontalScroll(rememberScrollState())
@@ -71,7 +73,7 @@ internal fun <T> FolderTabs(
                     .background(if (isSelected) onSelectedColor else idleColor)
                     .selectable(selected = isSelected, role = Role.Tab, onClick = { onSelect(value) })
                     .heightIn(min = if (isSelected) 48.dp else 44.dp)
-                    .padding(horizontal = 18.dp),
+                    .padding(horizontal = side),
                 contentAlignment = Alignment.Center,
             ) {
                 Text(

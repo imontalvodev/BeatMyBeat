@@ -1,5 +1,7 @@
 package com.imontalvodev.beatmybeat.ui.design.casete
 
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -198,9 +200,15 @@ internal fun TapeRow(
 /** Contenido habitual de una etiqueta: título a mano, debajo el artista y un extra a la derecha. */
 @Composable
 internal fun TapeLabel(title: String, artist: String, extra: (@Composable RowScope.() -> Unit)? = null) {
+    // Con letra grande o pantalla estrecha una línea corta casi todo: se reparte en dos.
+    val tight = LocalDensity.current.fontScale >= 1.3f || LocalConfiguration.current.screenWidthDp < 360
     Column {
-        Text(title, style = HandTitle, maxLines = 1, overflow = TextOverflow.Ellipsis)
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        Text(title, style = HandTitle, maxLines = if (tight) 2 else 1, overflow = TextOverflow.Ellipsis)
+        FlowRow(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+            itemVerticalAlignment = Alignment.CenterVertically,
+        ) {
             Text(
                 artist,
                 style = LabelSmallText,
@@ -208,7 +216,7 @@ internal fun TapeLabel(title: String, artist: String, extra: (@Composable RowSco
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.weight(1f),
             )
-            extra?.invoke(this)
+            extra?.let { Row(horizontalArrangement = Arrangement.spacedBy(6.dp), content = it) }
         }
     }
 }
