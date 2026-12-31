@@ -1,0 +1,1 @@
+Tres diseños a elegir en Ajustes: Portada, Casete y Álbum. Corrige un cierre con playlists que repetían canciones, el aleatorio que perdía canciones, bloqueos del reproductor y descargas a medias.
