@@ -78,6 +78,8 @@ class PlaybackService : MediaLibraryService() {
         val currentTitle: String = "",
         val currentArtist: String = "",
         val currentMediaId: String = "",
+        /** Sube con cada cambio de elemento: con la misma canción dos veces seguidas el id no cambia. */
+        val transitions: Int = 0,
     )
 
     /** Evento consumible: [id] único por ocurrencia para que la UI no repita el mismo toast al recomponer. */
@@ -219,6 +221,11 @@ class PlaybackService : MediaLibraryService() {
             }
 
             override fun onMediaItemTransition(item: MediaItem?, reason: Int) {
+                if (reason == Player.MEDIA_ITEM_TRANSITION_REASON_AUTO ||
+                    reason == Player.MEDIA_ITEM_TRANSITION_REASON_SEEK
+                ) {
+                    transitions++
+                }
                 pushState(force = true)
                 recycleNotificationArtwork()
                 updateNotification()
@@ -229,11 +236,20 @@ class PlaybackService : MediaLibraryService() {
                 old: Player.PositionInfo,
                 new: Player.PositionInfo,
                 reason: Int,
-            ) = pushState(force = true)
+            ) {
+                // Tras un error el reproductor queda parado aunque se cambie de canción. Aquí cubre
+                // también la notificación, los auriculares y Android Auto.
+                if (reason == Player.DISCONTINUITY_REASON_SEEK) prepareIfIdle()
+                pushState(force = true)
+            }
 
             override fun onPlayerError(error: PlaybackException) {
                 Logger.e("PlaybackService", "ExoPlayer error: ${error.errorCodeName}", error)
-                emitPlaybackError(getString(R.string.player_playback_error))
+                // En pausa nadie ha pedido oírla: al restaurar la cola (p. ej. al girar) se prepara
+                // sola y repetía el aviso. Si el usuario pulsa Play, vuelve a fallar y se avisa.
+                if (exoPlayer.playWhenReady) {
+                    emitPlaybackError(getString(R.string.player_playback_error))
+                }
                 pushState(force = true)
             }
         })
@@ -318,6 +334,9 @@ class PlaybackService : MediaLibraryService() {
         }
         when (action) {
             ACTION_PLAY -> {
+                prepareIfIdle()
+                // Terminada la cola, play() no hace nada: se vuelve al principio de la canción.
+                if (exoPlayer.playbackState == Player.STATE_ENDED) exoPlayer.seekToDefaultPosition()
                 exoPlayer.play()
                 updateNotification()
             }
@@ -414,6 +433,11 @@ class PlaybackService : MediaLibraryService() {
         promoteToForegroundIfAllowed()
         pushState(force = true)
         scheduleNotificationArtwork()
+    }
+
+    /** Un error o ACTION_STOP dejan ExoPlayer en IDLE: play() y seekTo() no bastan para que suene. */
+    private fun prepareIfIdle() {
+        if (exoPlayer.playbackState == Player.STATE_IDLE && exoPlayer.mediaItemCount > 0) exoPlayer.prepare()
     }
 
     private fun skipToNextSafe() {
@@ -585,6 +609,8 @@ class PlaybackService : MediaLibraryService() {
         exoPlayer.playbackParameters = PlaybackParameters(safeSpeed, safePitch)
     }
 
+    private var transitions = 0
+
     private fun pushState(force: Boolean) {
         val now = SystemClock.elapsedRealtime()
         if (!force && exoPlayer.isPlaying) {
@@ -601,6 +627,7 @@ class PlaybackService : MediaLibraryService() {
             currentTitle = meta?.title?.toString() ?: "",
             currentArtist = meta?.artist?.toString() ?: "",
             currentMediaId = exoPlayer.currentMediaItem?.mediaId ?: "",
+            transitions = transitions,
         )
     }
 

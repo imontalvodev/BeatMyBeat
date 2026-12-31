@@ -56,6 +56,7 @@ import com.imontalvodev.beatmybeat.ui.theme.Radius
 import com.imontalvodev.beatmybeat.ui.theme.BeatMyBeatThemeProfile
 import com.imontalvodev.beatmybeat.ui.theme.PrimaryButton
 import com.imontalvodev.beatmybeat.ui.theme.currentBeatMyBeatThemeProfile
+import com.imontalvodev.beatmybeat.ui.theme.hasMinimallyReadableColors
 import java.util.UUID
 import kotlin.math.atan2
 import kotlin.math.cos
@@ -85,6 +86,7 @@ fun ThemeCustomizerScreen(
 
     val defaultName = stringResource(R.string.theme_default_name)
     val customName = stringResource(R.string.theme_custom_name)
+    val unreadableText = stringResource(R.string.theme_unreadable)
     var name by remember { mutableStateOf(defaultName) }
     var backgroundTop by remember { mutableStateOf(Color(0xFF000000)) }
     var backgroundBottom by remember { mutableStateOf(Color(0xFF181818)) }
@@ -255,6 +257,11 @@ fun ThemeCustomizerScreen(
                             onSurface = onSurface,
                             onSurfaceMuted = onSurfaceMuted,
                         )
+                    }
+                    // Misma regla que al cargar: guardado así, el tema se sustituiría al reiniciar.
+                    if (!profile.hasMinimallyReadableColors()) {
+                        validationError = unreadableText
+                        return@PrimaryButton
                     }
                     validationError = null
                     onSaveProfile(profile)

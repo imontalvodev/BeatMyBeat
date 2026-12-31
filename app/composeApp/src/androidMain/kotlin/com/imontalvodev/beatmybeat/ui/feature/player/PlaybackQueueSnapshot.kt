@@ -63,12 +63,8 @@ fun resolvePlaybackQueueSnapshot(
     val resolved = snapshot.orderUris.mapNotNull { tracksByUri[it] }
     if (resolved.isEmpty()) return null
 
-    val startUri = snapshot.orderUris.subList(originalIdx, snapshot.orderUris.size)
-        .firstOrNull { tracksByUri.containsKey(it) }
-        ?: snapshot.orderUris.subList(0, originalIdx + 1).lastOrNull { tracksByUri.containsKey(it) }
-    val currentIndex = startUri?.let { uri ->
-        resolved.indexOfFirst { it.uri == uri }
-    }?.coerceAtLeast(0) ?: 0
+    // Por posición y no por URI: la misma canción puede estar varias veces en la cola.
+    val currentIndex = snapshot.orderUris.take(originalIdx).count { tracksByUri.containsKey(it) }
 
     return ResolvedPlaybackQueue(
         tracks = resolved,

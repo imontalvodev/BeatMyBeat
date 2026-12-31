@@ -17,7 +17,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
@@ -41,6 +41,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.imontalvodev.beatmybeat.R
 import com.imontalvodev.beatmybeat.ui.data.DeviceTrack
+import com.imontalvodev.beatmybeat.ui.design.occurrenceKeys
 import com.imontalvodev.beatmybeat.ui.feature.player.PlayerActions
 import com.imontalvodev.beatmybeat.ui.feature.player.PlayerSection
 import com.imontalvodev.beatmybeat.ui.feature.player.PlayerUiState
@@ -58,6 +59,7 @@ internal fun TrackShelf(state: PlayerUiState, actions: PlayerActions, modifier: 
         ShelfEmpty(state, modifier)
         return
     }
+    val trackKeys = remember(tracks) { occurrenceKeys(tracks.map { it.uri }) }
     val listState = when (library.section) {
         PlayerSection.Songs -> library.songsListState
         PlayerSection.Favorites -> library.favoritesListState
@@ -83,7 +85,7 @@ internal fun TrackShelf(state: PlayerUiState, actions: PlayerActions, modifier: 
             contentPadding = PaddingValues(top = 14.dp, bottom = 14.dp, end = if (rail) 0.dp else 12.dp),
             verticalArrangement = Arrangement.spacedBy(7.dp),
         ) {
-            items(tracks, key = { it.uri }) { track ->
+            itemsIndexed(tracks, key = { i, _ -> trackKeys[i] }) { _, track ->
                 TrackTape(
                     track = track,
                     state = state,

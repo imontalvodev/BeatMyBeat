@@ -46,11 +46,13 @@ object AudioDownloader {
         val error: DownloadError? = null,
     )
 
-    private fun workRoot(context: Context) = File(context.cacheDir, ".music_tmp")
+    // Fuera de la caché: con poco espacio Android la vacía, y borraba la descarga en curso.
+    private fun workRoot(context: Context) = File(context.noBackupFilesDir, "music_tmp")
 
     /** Borra restos de descargas que el sistema mató a medias. Solo sin descargas en marcha. */
     fun clearStaleWork(context: Context) {
         workRoot(context).deleteRecursively()
+        File(context.cacheDir, ".music_tmp").deleteRecursively() // versiones anteriores
     }
 
     private val downloadClient: OkHttpClient by lazy {
@@ -148,6 +150,9 @@ object AudioDownloader {
         } catch (e: CancellationException) {
             throw e
         } catch (e: Throwable) {
+            // Una cancelada que aún terminaba falla al perder su carpeta: no es un error que avisar,
+            // y su notificación taparía la de la descarga siguiente.
+            coroutineContext.ensureActive()
             val error = (e as? DownloadException)?.error ?: DownloadError.Unknown
             Logger.e(TAG, "download failed: $error", e)
             BeatMyBeatNotification.showDownloadFailed(

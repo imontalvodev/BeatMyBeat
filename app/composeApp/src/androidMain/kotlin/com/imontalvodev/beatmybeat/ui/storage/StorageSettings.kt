@@ -1,5 +1,6 @@
 package com.imontalvodev.beatmybeat.ui.storage
 
+import android.content.ContentUris
 import android.content.ContentValues
 import android.content.Context
 import android.media.MediaScannerConnection
@@ -217,14 +218,17 @@ object StorageSettings {
 
         val resolver = context.contentResolver
 
-        // Eliminar entrada previa con el mismo nombre para evitar duplicados en MediaStore
-        runCatching {
-            resolver.delete(
+        // Copias previas con el mismo nombre. Se borran solo cuando la nueva ya está escrita: si
+        // falla (disco lleno), la canción que había sigue ahí.
+        val previous = runCatching {
+            resolver.query(
                 collection,
+                arrayOf(MediaStore.MediaColumns._ID),
                 "${MediaStore.MediaColumns.DISPLAY_NAME} = ? AND ${MediaStore.MediaColumns.RELATIVE_PATH} = ?",
                 arrayOf(displayName, DEFAULT_RELATIVE_PATH),
-            )
-        }
+                null,
+            )?.use { c -> buildList { while (c.moveToNext()) add(c.getLong(0)) } }
+        }.getOrNull().orEmpty()
 
         val uri = resolver.insert(collection, values) ?: return null
         var completed = false
@@ -233,12 +237,17 @@ object StorageSettings {
                 input.copyTo(out)
             } ?: return null
             completed = true
-            return displayName
-        } finally {
+            previous.forEach { id ->
+                runCatching { resolver.delete(ContentUris.withAppendedId(collection, id), null, null) }
+            }
             val finalizeValues = ContentValues().apply {
+                // Con la copia previa presente, MediaStore pudo reservar «nombre (1)».
+                put(MediaStore.MediaColumns.DISPLAY_NAME, displayName)
                 put(MediaStore.MediaColumns.IS_PENDING, 0)
             }
             resolver.update(uri, finalizeValues, null, null)
+            return displayName
+        } finally {
             if (!completed) resolver.delete(uri, null, null)
         }
     }
