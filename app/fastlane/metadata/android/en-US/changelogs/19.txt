@@ -1,0 +1,1 @@
+Three designs to choose from in Settings: Cover, Cassette and Album. Fixes a crash with playlists containing repeated songs, shuffle losing songs, a stuck player and interrupted downloads.

@@ -6,6 +6,28 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+## [1.6] — 2026-12-31
+
+### Fixed
+- **The app closed when opening a playlist** that had the same song twice.
+- **The player got stuck** after a damaged file, and play did nothing once the last song had ended.
+- **Shuffle lost songs** when turned on, when turned off, or when deleting the song being played.
+- **"Play next"** now puts songs in the right place.
+- **Android could delete half-finished downloads** when clearing the cache. They are now kept elsewhere, and you are told if the system stops a download for taking too long.
+- **Downloading a song again** leaves a single file, and the old copy is only deleted once the new one is written.
+- **Audio permission:** if it was permanently denied, the button opens Android settings, and the app notices when you come back.
+- **Rotating the phone** no longer loses the selection, the open playlist or the search.
+
+### Changed
+- A song can no longer be added twice to the same playlist.
+- Deleting the song being played moves on to the next one instead of stopping.
+- Colour themes that cannot be read are no longer saved; the app tells you why.
+
+## [1.5.3] — 2026-12-30
+
+### Fixed
+- **YouTube downloads and search.** Updated NewPipe Extractor from 0.27.2 to 0.27.3 to keep up with YouTube changes.
+
 ### Added
 - **Three app designs to choose from in Settings.** *Cover* puts your artwork and photos full screen and is the new default, *Cassette* turns your library into tapes with real keys, and *Album* is light and tidy like a photo album. Switching does not stop the music.
 - Search results show what is downloading, queued or already in your library.

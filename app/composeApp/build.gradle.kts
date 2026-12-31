@@ -77,8 +77,8 @@ android {
         applicationId = "com.imontalvodev.beatmybeat"
         minSdk = libs.versions.android.minSdk.get().toInt()
         targetSdk = libs.versions.android.targetSdk.get().toInt()
-        versionCode = 17
-        versionName = "1.5.2"
+        versionCode = 19
+        versionName = "1.6"
     }
     buildFeatures {
         buildConfig = true
