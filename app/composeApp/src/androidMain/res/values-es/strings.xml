@@ -60,6 +60,7 @@
     <string name="theme_load_active">Cargar activo</string>
     <string name="theme_new_profile">Nuevo perfil</string>
     <string name="theme_save_as_new">Guardar como nuevo</string>
+    <string name="theme_unreadable">El texto casi no se distingue del fondo. Cambia uno de los dos colores.</string>
     <string name="theme_apply_changes">Aplicar cambios</string>
     <string name="player_queue_title">Cola de reproducción</string>
     <string name="player_clear_queue">Limpiar</string>
@@ -166,14 +167,6 @@
     <string name="player_playlist_search_empty">Sin resultados</string>
     <string name="player_reorder_cd">Reordenar canción</string>
     <string name="player_create_new_playlist">Crear nueva playlist</string>
-    <string name="player_duplicates_title">Duplicados detectados</string>
-    <plurals name="player_duplicates_message">
-        <item quantity="one">%1$d canción ya estaba en alguna de las playlists elegidas. ¿Quieres duplicarla?</item>
-        <item quantity="other">%1$d canciones ya estaban en alguna de las playlists elegidas. ¿Quieres duplicarlas?</item>
-    </plurals>
-    <string name="player_duplicates_added">Duplicados añadidos.</string>
-    <string name="player_duplicate_action">Duplicar</string>
-    <string name="player_skip_duplicates">No duplicar</string>
     <string name="player_skip_duplicates_snack">Se han omitido las canciones duplicadas.</string>
     <string name="player_delete_playlist_title">Eliminar playlist</string>
     <string name="player_delete_playlist_message">¿Seguro que quieres eliminar «%1$s»?</string>
@@ -235,6 +228,7 @@
     <string name="download_playlist_complete">Playlist descargada: %1$d canciones.</string>
     <string name="download_cancel">Cancelar descarga</string>
     <string name="download_cancelled">Descarga cancelada.</string>
+    <string name="download_time_limit">Android ha parado las descargas por llevar demasiado tiempo en segundo plano. Abre la app y vuelve a lanzarlas.</string>
     <string name="analyze_url_resolving">Resolviendo contenido…</string>
     <string name="analyze_url_preview_single">Canción encontrada</string>
     <plurals name="analyze_url_preview_playlist">

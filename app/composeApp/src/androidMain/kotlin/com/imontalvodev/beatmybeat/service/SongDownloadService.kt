@@ -295,13 +295,17 @@ class SongDownloadService : Service() {
 
     /** Cancela la descarga en marcha y vacía la cola. */
     private fun cancelAll() {
+        stopDownloads()
+        showToast(getString(R.string.download_cancelled))
+    }
+
+    private fun stopDownloads() {
         pending.clear()
         DownloadProgressBus.setQueued(0)
         downloadJob?.cancel()
         downloadJob = null
         DownloadProgressBus.clear()
         runCatching { stopForeground(STOP_FOREGROUND_REMOVE) }
-        showToast(getString(R.string.download_cancelled))
         stopSelf(lastStartId)
     }
 
@@ -310,7 +314,14 @@ class SongDownloadService : Service() {
     }
 
     /** Android 15+: límite diario de los servicios dataSync. Si no se para, el sistema cierra la app. */
-    override fun onTimeout(startId: Int, fgsType: Int) = cancelAll()
+    override fun onTimeout(startId: Int, fgsType: Int) {
+        stopDownloads()
+        BeatMyBeatNotification.showDownloadFailed(
+            this,
+            getString(R.string.download_failed_title),
+            getString(R.string.download_time_limit),
+        )
+    }
 
     @SuppressLint("MissingPermission") // notify() va tras canPostNotifications() y dentro de runCatching; lint no lo ve a través del helper.
     private fun reportSingleProgress(request: Request.Song, phase: String, fraction: Float?) {

@@ -60,6 +60,7 @@
     <string name="theme_load_active">Load active</string>
     <string name="theme_new_profile">New profile</string>
     <string name="theme_save_as_new">Save as new</string>
+    <string name="theme_unreadable">The text is almost the same colour as the background. Change one of them.</string>
     <string name="theme_apply_changes">Apply changes</string>
     <string name="player_queue_title">Playback queue</string>
     <string name="player_clear_queue">Clear</string>
@@ -165,6 +166,7 @@
     <string name="download_playlist_complete">Playlist downloaded: %1$d tracks.</string>
     <string name="download_cancel">Cancel download</string>
     <string name="download_cancelled">Download cancelled.</string>
+    <string name="download_time_limit">Android stopped the downloads after too long in the background. Open the app and start them again.</string>
 
     <string name="analyze_no_results">No results found for that search.</string>
     <string name="analyze_connection_error">Connection error. Check your internet and try again.</string>
@@ -217,14 +219,6 @@
     <string name="player_playlist_search_empty">No results</string>
     <string name="player_reorder_cd">Reorder track</string>
     <string name="player_create_new_playlist">Create new playlist</string>
-    <string name="player_duplicates_title">Duplicates detected</string>
-    <plurals name="player_duplicates_message">
-        <item quantity="one">%1$d song was already in one of the chosen playlists. Duplicate it?</item>
-        <item quantity="other">%1$d songs were already in one of the chosen playlists. Duplicate them?</item>
-    </plurals>
-    <string name="player_duplicates_added">Duplicates added.</string>
-    <string name="player_duplicate_action">Duplicate</string>
-    <string name="player_skip_duplicates">Skip duplicates</string>
     <string name="player_skip_duplicates_snack">Duplicate songs were skipped.</string>
     <string name="player_delete_playlist_title">Delete playlist</string>
     <string name="player_delete_playlist_message">Delete «%1$s»?</string>

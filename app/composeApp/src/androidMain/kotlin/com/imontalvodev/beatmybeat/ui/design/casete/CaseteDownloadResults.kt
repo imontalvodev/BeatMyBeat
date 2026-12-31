@@ -105,7 +105,7 @@ internal fun LazyListScope.urlResults(
         error != null -> item(key = "url_error") { Box(row) { ErrorCard(error) } }
         tracks.isNotEmpty() -> {
             item(key = "preview") { Box(row) { PreviewCard(state.urlPreviewTitle, tracks.size, actions.downloadAll) } }
-            items(tracks, key = { "u_${it.videoId}" }) { track ->
+            items(tracks.distinctBy { it.videoId }, key = { "u_${it.videoId}" }) { track ->
                 Box(row) {
                     ResultTape(
                         videoId = track.videoId,

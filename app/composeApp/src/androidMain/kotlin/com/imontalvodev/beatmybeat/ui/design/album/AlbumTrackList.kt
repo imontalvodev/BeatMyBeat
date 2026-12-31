@@ -22,7 +22,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.LazyListState
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Check
@@ -53,6 +53,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.imontalvodev.beatmybeat.R
 import com.imontalvodev.beatmybeat.ui.data.DeviceTrack
+import com.imontalvodev.beatmybeat.ui.design.occurrenceKeys
 import com.imontalvodev.beatmybeat.ui.feature.player.PlayerActions
 import com.imontalvodev.beatmybeat.ui.feature.player.PlayerUiState
 import com.imontalvodev.beatmybeat.ui.feature.player.SortOption
@@ -79,6 +80,7 @@ internal fun AlbumTrackList(
     var menuTrack by remember { mutableStateOf<DeviceTrack?>(null) }
     val scope = rememberCoroutineScope()
     val sort = state.library.sortOption
+    val trackKeys = remember(tracks) { occurrenceKeys(tracks.map { it.uri }) }
     val alphabet = remember(tracks, sort) {
         if (sort == SortOption.NAME_ASC || sort == SortOption.NAME_DESC) {
             buildAlphabetIndex(tracks.map { it.title })
@@ -102,7 +104,7 @@ internal fun AlbumTrackList(
             if (tracks.isEmpty()) {
                 item(key = "empty") { emptyContent() }
             } else {
-                items(tracks, key = { it.uri }) { track ->
+                itemsIndexed(tracks, key = { i, _ -> trackKeys[i] }) { _, track ->
                     AlbumTrackRow(
                         track = track,
                         state = state,

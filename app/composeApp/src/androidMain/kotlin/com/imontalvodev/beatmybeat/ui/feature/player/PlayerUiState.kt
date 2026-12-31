@@ -136,17 +136,10 @@ internal data class AddToPlaylistState(
     val creatingInline: Boolean,
 )
 
-/** Pistas que ya estaban, agrupadas por playlist destino (playlistId → trackIds). */
-@Immutable
-internal data class DuplicateConfirmState(
-    val tracksByPlaylist: Map<Long, List<Long>>,
-)
-
 @Immutable
 internal data class LibraryDialogsState(
     /** Canciones pendientes de confirmar su borrado del dispositivo. */
     val deleteTracks: List<DeviceTrack>?,
-    val duplicates: DuplicateConfirmState?,
     val deletePlaylistId: Long?,
     val renamePlaylistId: Long?,
     val renameText: String,
@@ -188,7 +181,7 @@ internal fun emptyLibraryState(
     lyrics = LyricsState(LyricsUiState.Idle, false, false, false, 0f, 1f, emptyList(), false, false),
     queue = QueueState(false, null, emptyList(), 0, false),
     addToPlaylist = AddToPlaylistState(false, emptyList(), emptySet(), "", "", false),
-    dialogs = LibraryDialogsState(null, null, null, null, ""),
+    dialogs = LibraryDialogsState(null, null, null, ""),
     sleepTimer = SleepTimerState(null, false, false),
     progress = progress,
 )
